@@ -8,6 +8,8 @@ test('Dragon Wing shows five photos and selectable sizes without opening sales',
         if (request.method() !== 'GET') writes.push(request.url());
     });
     await page.goto('/newlanding');
+    await expect(page.locator('#dragon-dialog')).toBeHidden();
+    await page.locator('[data-dragon-details]').click();
     const product = page.locator('.dragon-product');
     await product.scrollIntoViewIfNeeded();
     await expect(product).toContainText('US$179');
@@ -36,12 +38,16 @@ test('Dragon Wing shows five photos and selectable sizes without opening sales',
 
 test('gallery supports keyboard, enlarged image, Escape, backdrop and focus restoration', async ({ page }) => {
     await page.goto('/newlanding');
+    const card = page.locator('[data-dragon-details]');
+    await card.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button', { name: 'Cerrar detalles de Dragon Wing' })).toBeFocused();
     const thumbnail = page.getByRole('button', { name: 'Lateral derecho', exact: true });
     await thumbnail.focus();
     await page.keyboard.press('Space');
     await expect(thumbnail).toHaveAttribute('aria-pressed', 'true');
     const enlarge = page.getByRole('link', { name: 'Ampliar foto del Dragon Wing Sneaker' });
-    const dialog = page.getByRole('dialog');
+    const dialog = page.locator('#merch-dialog');
     await enlarge.focus();
     await page.keyboard.press('Enter');
     await expect(dialog).toBeVisible();
@@ -58,17 +64,28 @@ test('gallery supports keyboard, enlarged image, Escape, backdrop and focus rest
     await page.mouse.click(2, 2);
     await expect(dialog).toBeHidden();
     await expect(enlarge).toBeFocused();
+    await expect(page.locator('#dragon-dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#dragon-dialog')).toBeHidden();
+    await expect(card).toBeFocused();
+    await card.click();
+    await page.getByRole('button', { name: 'Cerrar detalles de Dragon Wing' }).click();
+    await expect(card).toBeFocused();
+    await card.click();
+    await page.mouse.click(2, 2);
+    await expect(page.locator('#dragon-dialog')).toBeHidden();
+    await expect(card).toBeFocused();
 });
 
-test('without JavaScript the photos still open and the product details remain readable', async ({ browser, baseURL }) => {
+test('without JavaScript the shoe card keeps its price and opens the photograph', async ({ browser, baseURL }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();
     try {
         await page.goto(`${baseURL}/newlanding`);
-        await expect(page.locator('.dragon-product')).toContainText('US$179');
-        await expect(page.getByRole('button', { name: 'Próximamente' })).toBeDisabled();
-        await page.getByRole('link', { name: 'Lateral izquierdo', exact: true }).click();
-        await expect(page).toHaveURL(/left-side-1200\.webp$/);
+        await expect(page.locator('[data-product-code="DRAGON-WING"]')).toContainText('US$179');
+        await expect(page.locator('[data-product-code="DRAGON-WING"]')).toContainText('Próximamente');
+        await page.locator('[data-dragon-details]').click();
+        await expect(page).toHaveURL(/pair-front-1200\.webp$/);
     } finally {
         await context.close();
     }

@@ -18,7 +18,7 @@ test('official designs display approved prices and open their own image with foc
     await page.goto('/newlanding');
     await expect(page.locator('#coleccion article')).toHaveCount(8);
     await expect(page.locator('.merch-count')).toHaveText('08 PIEZAS');
-    const dialog = page.getByRole('dialog');
+    const dialog = page.locator('#merch-dialog');
     for (const [name, price] of products) {
         const card = page.getByRole('article', { name, exact: true });
         await card.scrollIntoViewIfNeeded();
@@ -39,10 +39,13 @@ test('official designs display approved prices and open their own image with foc
         await expect(link).toBeFocused();
     }
     // Switching from a garment back to the square shoe image must restore its own dialog content.
+    await page.locator('[data-dragon-details]').click();
     await page.locator('.dragon-enlarge').click();
     await expect(dialog.locator('img')).toHaveAttribute('alt', 'Dragon Wing Sneaker: Par, vista frontal');
     await page.getByRole('button', { name: 'Cerrar foto' }).click();
     await expect(page.locator('.dragon-enlarge')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-dragon-details]')).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
     expect(errors).toEqual([]);
     expect(writes).toEqual([]);
@@ -61,4 +64,28 @@ test('official designs and prices remain available without JavaScript', async ({
     } finally {
         await context.close();
     }
+});
+
+
+test('all eight pieces share the original grid with shoe details closed initially', async ({ page }) => {
+    await page.goto('/newlanding');
+    const grid = page.getByRole('list', { name: 'Ocho piezas de la colección' });
+    await expect(grid.locator(':scope > li')).toHaveCount(8);
+    await expect(page.locator('#dragon-dialog')).toBeHidden();
+    await expect(page.locator('.dragon-product')).toBeHidden();
+    await expect(page.locator('#coleccion')).not.toContainText('Talla US');
+    const boxes = await grid.locator('.merch-media').evaluateAll(elements => elements.map(element => {
+        const { width, height, x, y } = element.getBoundingClientRect();
+        return { width, height, x, y };
+    }));
+    const columns = page.viewportSize().width <= 700 ? 2 : 3;
+    expect(boxes.filter(box => box.y === boxes[0].y)).toHaveLength(columns);
+    for (const box of boxes) {
+        expect(Math.abs(box.width - boxes[0].width)).toBeLessThan(1);
+        expect(Math.abs(box.height - box.width)).toBeLessThan(1);
+    }
+    // The eighth card must occupy a normal cell, including on two-column phones.
+    expect(boxes[7].x).toBeGreaterThan(boxes[6].x);
+    await expect(page.getByRole('link', { name: 'Ver toda la tienda' })).toHaveAttribute('href', /\/store$/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
 });

@@ -23,9 +23,63 @@
 <section class="merch" id="coleccion" aria-labelledby="merch-title">
   <div class="merch-inner">
     <header class="merch-heading">
-      <h2 id="merch-title">La colección.</h2>
+      <h2 id="merch-title">Vístelo a tu manera.</h2>
       <p class="merch-count"><span>{{ sprintf('%02d', count($collection) + 1) }}</span> PIEZAS</p>
     </header>
+    <p class="merch-preview-note">Son of the Dragon · Diseños oficiales de Reny</p>
+    <ol class="merch-grid" aria-label="Ocho piezas de la colección">
+      @foreach ($collection as $piece)
+        <li class="merch-item">
+          <article class="collection-piece" data-product-code="{{ $piece['code'] }}" aria-labelledby="piece-{{ $piece['code'] }}">
+            <a class="merch-piece" data-merch-enlarge href="{{ $collectionPath }}{{ $piece['image'] }}-1536.webp" aria-label="Ampliar diseño de {{ $piece['name'] }}">
+              <span class="merch-media">
+                <img src="{{ $collectionPath }}{{ $piece['image'] }}-768.webp"
+                     srcset="{{ $collectionPath }}{{ $piece['image'] }}-768.webp 768w, {{ $collectionPath }}{{ $piece['image'] }}-1536.webp 1536w"
+                     sizes="(max-width: 700px) calc((100vw - 60px) / 2), (max-width: 900px) calc((100vw - 88px) / 3), (max-width: 1600px) 29vw, 470px"
+                     alt="{{ $piece['name'] }}: {{ $piece['code'] === 'GORRA-DRAGON-GRIS' ? 'gorra negra con dragón gris centrado, vista frontal y tres cuartos' : 'diseño oficial, frente y espalda' }}"
+                     width="1536" height="1024" loading="lazy" decoding="async">
+                <span class="merch-number" aria-hidden="true">{{ sprintf('%02d', $loop->iteration) }}</span>
+                <span class="merch-view" aria-hidden="true">Ver pieza <span>↗</span></span>
+              </span>
+              <span class="merch-info">
+                <span class="merch-piece-name" id="piece-{{ $piece['code'] }}">{{ $piece['name'] }}</span>
+                <span class="merch-piece-detail collection-price">US${{ $piece['price'] }} USD</span>
+                <span class="merch-piece-detail">Próximamente</span>
+              </span>
+            </a>
+          </article>
+        </li>
+      @endforeach
+      <li class="merch-item">
+        <article class="collection-piece" data-product-code="DRAGON-WING" aria-labelledby="piece-dragon-wing">
+          <a class="merch-piece" data-dragon-details href="{{ $dragonPath }}pair-front-1200.webp" aria-label="Ver pieza: Dragon Wing Sneaker">
+            <span class="merch-media">
+              <img src="{{ $dragonPath }}pair-front-600.webp"
+                   srcset="{{ $dragonPath }}pair-front-600.webp 600w, {{ $dragonPath }}pair-front-1200.webp 1200w"
+                   sizes="(max-width: 700px) calc((100vw - 60px) / 2), (max-width: 900px) calc((100vw - 88px) / 3), (max-width: 1600px) 29vw, 470px"
+                   alt="Dragon Wing Sneaker: Par, vista frontal" width="1200" height="1200" loading="lazy" decoding="async">
+              <span class="merch-number" aria-hidden="true">08</span>
+              <span class="merch-view" aria-hidden="true">Ver pieza <span>↗</span></span>
+            </span>
+            <span class="merch-info">
+              <span class="merch-piece-name" id="piece-dragon-wing">Dragon Wing Sneaker</span>
+              <span class="merch-piece-detail collection-price">US$179 USD</span>
+              <span class="merch-piece-detail">Próximamente</span>
+            </span>
+          </a>
+        </article>
+      </li>
+    </ol>
+    <p class="collection-note">Compra aún no disponible. Envío e impuestos por confirmar.</p>
+    <footer class="merch-footer">
+      <p>Un poco de Reny.<br><span>Mucho de ti.</span></p>
+      <a class="primary merch-shop-all" href="{{ route('store') }}">Ver toda la tienda <span aria-hidden="true">↗</span></a>
+    </footer>
+  </div>
+</section>
+
+<dialog class="merch-dialog dragon-dialog" id="dragon-dialog" aria-labelledby="dragon-title">
+  <button class="merch-close" type="button" aria-label="Cerrar detalles de Dragon Wing" autofocus>×</button>
     <article class="dragon-product" aria-labelledby="dragon-title">
       <div class="dragon-gallery" aria-label="Fotos del Dragon Wing Sneaker">
         <a class="dragon-enlarge" data-merch-enlarge href="{{ $dragonPath }}pair-front-1200.webp" aria-label="Ampliar foto del Dragon Wing Sneaker">
@@ -65,32 +119,7 @@
         <p class="dragon-muted" id="dragon-availability">Compra aún no disponible. Elegir talla no reserva un par.</p>
       </div>
     </article>
-    <div class="collection-heading">
-      <h3 id="collection-pieces-title">Son of the Dragon</h3>
-      <p>Los diseños de Reny, contigo.</p>
-    </div>
-    <div class="collection-grid" aria-labelledby="collection-pieces-title">
-      @foreach ($collection as $piece)
-        <article class="collection-piece" data-product-code="{{ $piece['code'] }}" aria-labelledby="piece-{{ $piece['code'] }}">
-          <a class="collection-image-link" data-merch-enlarge href="{{ $collectionPath }}{{ $piece['image'] }}-1536.webp" aria-label="Ampliar diseño de {{ $piece['name'] }}">
-            <img src="{{ $collectionPath }}{{ $piece['image'] }}-768.webp"
-                 srcset="{{ $collectionPath }}{{ $piece['image'] }}-768.webp 768w, {{ $collectionPath }}{{ $piece['image'] }}-1536.webp 1536w"
-                 sizes="(max-width: 600px) calc(100vw - 48px), (max-width: 1000px) 45vw, 400px"
-                 alt="{{ $piece['name'] }}: {{ $piece['code'] === 'GORRA-DRAGON-GRIS' ? 'gorra negra con dragón gris centrado, vista frontal y tres cuartos' : 'diseño oficial, frente y espalda' }}"
-                 width="1536" height="1024" loading="lazy" decoding="async">
-            <span class="collection-zoom" aria-hidden="true">Ampliar ↗</span>
-          </a>
-          <div class="collection-details">
-            <h4 id="piece-{{ $piece['code'] }}">{{ $piece['name'] }}</h4>
-            <p class="collection-price">US${{ $piece['price'] }} <span>USD</span></p>
-          </div>
-          <p class="collection-availability">Próximamente</p>
-        </article>
-      @endforeach
-    </div>
-    <p class="collection-note">Diseños oficiales de la colección. Compra aún no disponible. Envío e impuestos por confirmar.</p>
-  </div>
-</section>
+</dialog>
 
 <dialog class="merch-dialog" id="merch-dialog" aria-label="Imagen de la colección">
   <button class="merch-close" type="button" aria-label="Cerrar foto" autofocus>×</button>
