@@ -52,12 +52,12 @@
       @endforeach
       <li class="merch-item">
         <article class="collection-piece" data-product-code="DRAGON-WING" aria-labelledby="piece-dragon-wing">
-          <a class="merch-piece" data-dragon-details href="{{ $dragonPath }}pair-front-1200.webp" aria-label="Ver pieza: Dragon Wing Sneaker">
+          <a class="merch-piece" data-dragon-details href="{{ $dragonPath }}catalog-1536.webp" aria-label="Ver pieza: Dragon Wing Sneaker">
             <span class="merch-media">
-              <img src="{{ $dragonPath }}pair-front-600.webp"
-                   srcset="{{ $dragonPath }}pair-front-600.webp 600w, {{ $dragonPath }}pair-front-1200.webp 1200w"
+              <img src="{{ $dragonPath }}catalog-768.webp"
+                   srcset="{{ $dragonPath }}catalog-768.webp 768w, {{ $dragonPath }}catalog-1536.webp 1536w"
                    sizes="(max-width: 700px) calc((100vw - 60px) / 2), (max-width: 900px) calc((100vw - 88px) / 3), (max-width: 1600px) 29vw, 470px"
-                   alt="Dragon Wing Sneaker: Par, vista frontal" width="1200" height="1200" loading="lazy" decoding="async">
+                   alt="Dragon Wing Sneaker: composición de catálogo sobre fondo marfil" width="1536" height="1024" loading="lazy" decoding="async">
               <span class="merch-number" aria-hidden="true">08</span>
               <span class="merch-view" aria-hidden="true">Ver pieza <span>↗</span></span>
             </span>
