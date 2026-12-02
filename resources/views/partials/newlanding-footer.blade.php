@@ -34,7 +34,7 @@
           </details>
           <details class="footer-faq">
             <summary>Ya puedo comprar esta colección?</summary>
-            <p>Las nueve piezas de esta página son una propuesta visual. Consulta los productos disponibles en <a href="{{ route('store') }}">Shop</a>.</p>
+            <p>Dragon Wing Sneaker está en presentación y todavía no se puede comprar. Consulta los demás productos disponibles en <a href="{{ route('store') }}">Shop</a>.</p>
           </details>
           <details class="footer-faq">
             <summary>Necesito ayuda con una compra</summary>
