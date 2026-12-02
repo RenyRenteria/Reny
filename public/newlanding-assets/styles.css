@@ -139,6 +139,27 @@ html:has(.merch-dialog[open]){overflow:hidden}
   .dragon-zoom{bottom:12px;right:12px}
 }
 
+/* Official collection images keep both garment views intact. */
+.collection-heading{margin-top:56px;padding-top:32px;border-top:1px solid #201d1e26}
+.collection-heading h3{margin:0;font-size:28px;font-weight:500;letter-spacing:-.04em}
+.collection-heading p{margin:8px 0 28px;color:#68615e;font-size:14px;line-height:1.6}
+.collection-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 24px}
+.collection-piece{min-width:0}
+.collection-image-link{position:relative;display:block;min-height:48px;background:#eee9e2}
+.collection-image-link img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:contain}
+.collection-zoom{position:absolute;bottom:8px;right:8px;padding:8px 10px;border-radius:8px;background:var(--ivory);color:var(--ink);font-size:11px;opacity:0;transition:opacity .18s}
+.collection-image-link:hover .collection-zoom,.collection-image-link:focus-visible .collection-zoom{opacity:1}
+.collection-details{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:16px}
+.collection-details h4{margin:0;font-size:17px;font-weight:500;line-height:1.4;letter-spacing:-.025em}
+.collection-price{flex-shrink:0;margin:0;font-size:17px;line-height:1.4}
+.collection-price span{font-size:10px;color:#68615e}
+.collection-availability{margin:8px 0 0;font-size:12px;color:#68615e}
+.collection-note{margin:32px 0 0;padding-top:24px;border-top:1px solid #201d1e26;font-size:12px;line-height:1.7;color:#68615e}
+@media(min-width:1001px){.collection-piece:last-child:nth-child(3n + 1){grid-column:2}}
+@media(min-width:601px) and (max-width:1000px){.collection-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.collection-grid{grid-template-columns:1fr;gap:32px}.collection-heading{margin-top:36px}.collection-heading h3{font-size:26px}.collection-details{gap:8px}.collection-zoom{opacity:1}}
+@media(prefers-reduced-motion:reduce){.collection-zoom{transition:none}}
+
 /* Royal Pass closes the page with an intimate studio portrait. */
 .royal{background:#191516;color:var(--ivory);position:relative;isolation:isolate}
 .royal-inner{max-width:1600px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;position:relative;background:radial-gradient(ellipse at 95% 20%,#8c242b24,transparent 60%)}
