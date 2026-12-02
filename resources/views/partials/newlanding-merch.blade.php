@@ -1,70 +1,64 @@
 @php
-    // Visual concepts only. Replace with confirmed catalog entries before enabling purchases.
-    $merchConcepts = [
-        ['image' => '01-camiseta-takeover', 'name' => 'Camiseta Takeover', 'detail' => 'Negro · Takeover'],
-        ['image' => '02-hoodie-rubi', 'name' => 'Hoodie Rubí', 'detail' => 'Rubí · Reny'],
-        ['image' => '03-gorra-reny', 'name' => 'Gorra Reny', 'detail' => 'Negro · Reny'],
-        ['image' => '04-camiseta-marfil', 'name' => 'Camiseta Marfil', 'detail' => 'Marfil · Reny'],
-        ['image' => '05-tote-reny', 'name' => 'Tote Reny', 'detail' => 'Marfil · Reny'],
-        ['image' => '06-bomber-takeover', 'name' => 'Bomber Takeover', 'detail' => 'Negro · Takeover'],
-        ['image' => '07-panuelo-rubi', 'name' => 'Pañuelo Rubí', 'detail' => 'Rubí · Dragón'],
-        ['image' => '08-gorro-reny', 'name' => 'Gorro Reny', 'detail' => 'Negro · Reny'],
-        ['image' => '09-poster-takeover', 'name' => 'Póster Takeover', 'detail' => 'Marfil · Takeover'],
+    // Approved presentation only; supplier variants and checkout remain separate.
+    $dragonPhotos = [
+        ['file' => 'pair-front', 'label' => 'Par, vista frontal'],
+        ['file' => 'left-side', 'label' => 'Lateral izquierdo'],
+        ['file' => 'right-side', 'label' => 'Lateral derecho'],
+        ['file' => 'pair-back', 'label' => 'Par, vista posterior'],
+        ['file' => 'pair-alternate', 'label' => 'Par, vista alternativa'],
     ];
+    $dragonPath = '/newlanding-assets/merch/dragon-wing/';
 @endphp
 
 <section class="merch" id="coleccion" aria-labelledby="merch-title">
   <div class="merch-inner">
     <header class="merch-heading">
-      <div>
-        <h2 id="merch-title">Vístelo a tu manera.</h2>
-      </div>
-      <p class="merch-count"><span>09</span> PIEZAS</p>
+      <h2 id="merch-title">Tu próximo paso.</h2>
+      <p class="merch-count"><span>01</span> PIEZA</p>
     </header>
-    <p class="merch-preview-note">Propuesta visual · Fotografía, piezas y nombres provisionales</p>
-    <ol class="merch-grid" aria-label="Nueve piezas de la propuesta de colección">
-      @foreach ($merchConcepts as $piece)
-        <li class="merch-item">
-          <a class="merch-piece"
-             href="/newlanding-assets/merch/{{ $piece['image'] }}-960.webp"
-             data-merch-preview
-             data-piece-name="{{ $piece['name'] }}"
-             data-piece-detail="{{ $piece['detail'] }}"
-             aria-label="Ver propuesta: {{ $piece['name'] }}">
-            <span class="merch-media">
-              <img src="/newlanding-assets/merch/{{ $piece['image'] }}-480.webp"
-                   srcset="/newlanding-assets/merch/{{ $piece['image'] }}-480.webp 480w, /newlanding-assets/merch/{{ $piece['image'] }}-960.webp 960w"
-                   sizes="(max-width: 700px) calc((100vw - 60px) / 2), (max-width: 900px) calc((100vw - 96px) / 3), (max-width: 1600px) 29vw, 464px"
-                   alt="Propuesta de {{ $piece['name'] }}, {{ $piece['detail'] }}"
-                   width="960" height="960" loading="lazy" decoding="async">
-              <span class="merch-number" aria-hidden="true">{{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
-              <span class="merch-view" aria-hidden="true">Ver pieza <span>↗</span></span>
-            </span>
-            <span class="merch-info">
-              <span class="merch-piece-name">{{ $piece['name'] }}</span>
-              <span class="merch-piece-detail">{{ $piece['detail'] }}</span>
-            </span>
-          </a>
-        </li>
-      @endforeach
-    </ol>
-    <footer class="merch-footer">
-      <p>Un poco de Reny.<br><span>Mucho de ti.</span></p>
-      <a class="primary merch-shop-all" href="{{ route('store') }}">Ver toda la tienda <span aria-hidden="true">↗</span></a>
-    </footer>
+    <article class="dragon-product" aria-labelledby="dragon-title">
+      <div class="dragon-gallery" aria-label="Fotos del Dragon Wing Sneaker">
+        <a class="dragon-enlarge" href="{{ $dragonPath }}pair-front-1200.webp" aria-label="Ampliar foto del Dragon Wing Sneaker">
+          <img class="dragon-photo" src="{{ $dragonPath }}pair-front-600.webp"
+               srcset="{{ $dragonPath }}pair-front-600.webp 600w, {{ $dragonPath }}pair-front-1200.webp 1200w"
+               sizes="(max-width: 700px) calc(100vw - 48px), (max-width: 1200px) 50vw, 600px"
+               alt="Dragon Wing Sneaker: Par, vista frontal" width="1200" height="1200" loading="lazy" decoding="async">
+          <span class="dragon-zoom" aria-hidden="true">Ampliar <span>↗</span></span>
+        </a>
+        <div class="dragon-thumbnails" role="group" aria-label="Vistas del producto">
+          @foreach ($dragonPhotos as $photo)
+            <a href="{{ $dragonPath }}{{ $photo['file'] }}-1200.webp" data-dragon-photo
+               data-srcset="{{ $dragonPath }}{{ $photo['file'] }}-600.webp 600w, {{ $dragonPath }}{{ $photo['file'] }}-1200.webp 1200w"
+               data-src="{{ $dragonPath }}{{ $photo['file'] }}-600.webp"
+               aria-label="{{ $photo['label'] }}">
+              <img src="{{ $dragonPath }}{{ $photo['file'] }}-160.webp" alt="" width="160" height="160" loading="lazy" decoding="async">
+            </a>
+          @endforeach
+        </div>
+      </div>
+      <div class="dragon-summary">
+        <p class="merch-eyebrow">RENY RENTERIA · MERCH</p>
+        <h3 id="dragon-title">Dragon Wing Sneaker</h3>
+        <p class="dragon-tagline">Un poco de Reny. Mucho de ti.</p>
+        <p class="dragon-price">US$179 <span>USD</span></p>
+        <p class="dragon-muted">Precio del producto. Envío e impuestos por confirmar.</p>
+        <fieldset class="dragon-sizes" aria-describedby="dragon-availability">
+          <legend>Talla US <span>US3–US13</span></legend>
+          <div>
+            @foreach (range(3, 13) as $size)
+              <label><input type="radio" name="dragon-size" value="US{{ $size }}"><span>US{{ $size }}</span></label>
+            @endforeach
+          </div>
+        </fieldset>
+        <p class="dragon-choice" role="status" aria-live="polite"></p>
+        <button class="primary dragon-buy" type="button" disabled aria-describedby="dragon-availability">Próximamente</button>
+        <p class="dragon-muted" id="dragon-availability">Compra aún no disponible. Elegir talla no reserva un par.</p>
+      </div>
+    </article>
   </div>
 </section>
 
-<dialog class="merch-dialog" id="merch-dialog" aria-labelledby="merch-dialog-title" aria-describedby="merch-dialog-description">
-  <button class="merch-close" type="button" aria-label="Cerrar vista de la pieza" autofocus>×</button>
-  <div class="merch-dialog-layout">
-    <img class="merch-dialog-image" alt="" width="960" height="960">
-    <div class="merch-dialog-copy">
-      <p class="merch-eyebrow">PROPUESTA DE COLECCIÓN</p>
-      <h2 id="merch-dialog-title"></h2>
-      <p class="merch-dialog-detail"></p>
-      <p id="merch-dialog-description">Una primera mirada a lo que viene. El diseño final, precio y disponibilidad de esta pieza están por confirmar.</p>
-      <a class="primary" href="{{ route('store') }}">Explorar tienda actual <span aria-hidden="true">↗</span></a>
-    </div>
-  </div>
+<dialog class="merch-dialog" id="merch-dialog" aria-label="Fotos del Dragon Wing Sneaker">
+  <button class="merch-close" type="button" aria-label="Cerrar foto" autofocus>×</button>
+  <img class="merch-dialog-image" alt="" width="1200" height="1200">
 </dialog>
