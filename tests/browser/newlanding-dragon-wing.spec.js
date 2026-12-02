@@ -19,7 +19,7 @@ test('Dragon Wing shows five photos and selectable sizes without opening sales',
         await link.click();
         await expect(link).toHaveAttribute('aria-pressed', 'true');
         await expect(page.locator('.dragon-photo')).toHaveAttribute('alt', `Dragon Wing Sneaker: ${await link.getAttribute('aria-label')}`);
-        await expect(page.locator('.dragon-enlarge')).toHaveAttribute('href', await link.getAttribute('href'));
+        await expect(page.locator('.dragon-enlarge')).toHaveJSProperty('href', await link.evaluate((imageLink) => imageLink.href));
         await expect.poll(() => page.locator('.dragon-photo').evaluate((image) => image.complete && image.naturalWidth > 0)).toBe(true);
     }
     await expect(page.getByRole('radio')).toHaveCount(11);
