@@ -14,7 +14,7 @@ class NewLandingTest extends TestCase
         $document = new \DOMDocument;
         @$document->loadHTML('<?xml encoding="utf-8" ?>'.$response->getContent());
         $xpath = new \DOMXPath($document);
-        $pieces = $xpath->query('//article[@data-product-code]');
+        $pieces = $xpath->query('//article[@data-product-code and @data-product-code!="DRAGON-WING"]');
         $this->assertSame(7, $pieces->length);
         $expected = [
             'V3-T07' => ['Camiseta Marfil vivo', 'US$40'],
@@ -71,6 +71,10 @@ class NewLandingTest extends TestCase
         $document = new \DOMDocument;
         @$document->loadHTML('<?xml encoding="utf-8" ?>'.$response->getContent());
         $xpath = new \DOMXPath($document);
+        $this->assertSame(8, $xpath->query('//section[@id="coleccion"]//ol/li/article[@data-product-code]')->length);
+        $this->assertSame(0, $xpath->query('//section[@id="coleccion"]//input[@name="dragon-size"]')->length);
+        $this->assertSame(1, $xpath->query('//dialog[@id="dragon-dialog" and not(@open)]')->length);
+        $this->assertSame(1, $xpath->query('//section[@id="coleccion"]//a[@data-dragon-details]')->length);
         $sizes = $xpath->query('//input[@name="dragon-size"]');
         $this->assertSame(array_map(fn ($size) => 'US'.$size, range(3, 13)), array_map(
             fn ($input) => $input->getAttribute('value'), iterator_to_array($sizes)
