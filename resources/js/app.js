@@ -15,3 +15,5 @@ import './features/yoycol-checkout.js';
 
 import './features/site-navigation.js';
 import './features/home-video.js';
+
+import './features/store-merch-gallery.js';
