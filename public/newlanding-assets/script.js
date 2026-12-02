@@ -50,7 +50,10 @@ if (gallery) {
       for (const item of thumbnails) item.setAttribute('aria-pressed', String(item === link));
     });
   }
-  if (merchDialog && typeof merchDialog.showModal === 'function') {
+}
+if (merchDialog && typeof merchDialog.showModal === 'function') {
+  let openedFrom = null;
+  for (const enlarge of document.querySelectorAll('[data-merch-enlarge]')) {
     enlarge.setAttribute('aria-haspopup', 'dialog');
     enlarge.setAttribute('aria-controls', 'merch-dialog');
     enlarge.addEventListener('click', (event) => {
@@ -58,17 +61,22 @@ if (gallery) {
       event.preventDefault();
       const image = merchDialog.querySelector('.merch-dialog-image');
       image.src = enlarge.href;
-      image.alt = photo.alt;
+      const source = enlarge.querySelector('img');
+      image.alt = source.alt;
+      image.width = Number(source.getAttribute('width'));
+      image.height = Number(source.getAttribute('height'));
+      merchDialog.setAttribute('aria-label', source.alt);
+      openedFrom = enlarge;
       merchDialog.showModal();
     });
-    merchDialog.querySelector('.merch-close').addEventListener('click', () => merchDialog.close());
-    merchDialog.addEventListener('close', () => enlarge.focus({ preventScroll: true }));
-    merchDialog.addEventListener('click', (event) => {
-      if (event.target !== merchDialog) return;
-      const bounds = merchDialog.getBoundingClientRect();
-      if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) merchDialog.close();
-    });
   }
+  merchDialog.querySelector('.merch-close').addEventListener('click', () => merchDialog.close());
+  merchDialog.addEventListener('close', () => openedFrom?.focus({ preventScroll: true }));
+  merchDialog.addEventListener('click', (event) => {
+    if (event.target !== merchDialog) return;
+    const bounds = merchDialog.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) merchDialog.close();
+  });
 }
 for (const size of document.querySelectorAll('[name="dragon-size"]')) {
   size.addEventListener('change', () => {

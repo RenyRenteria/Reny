@@ -7,6 +7,47 @@ use Tests\TestCase;
 
 class NewLandingTest extends TestCase
 {
+    public function test_official_collection_shows_all_seven_selected_designs_at_approved_prices(): void
+    {
+        Http::preventStrayRequests();
+        $response = $this->get('/newlanding')->assertOk();
+        $document = new \DOMDocument;
+        @$document->loadHTML('<?xml encoding="utf-8" ?>'.$response->getContent());
+        $xpath = new \DOMXPath($document);
+        $pieces = $xpath->query('//article[@data-product-code]');
+        $this->assertSame(7, $pieces->length);
+        $expected = [
+            'V3-T07' => ['Camiseta Marfil vivo', 'US$40'],
+            'V3-T02' => ['Camiseta Dragón sombra', 'US$40'],
+            'T02' => ['Camiseta Luna roja', 'US$40'],
+            'V3-H07' => ['Hoodie Marfil vivo', 'US$70'],
+            'H07' => ['Hoodie Reliquia', 'US$70'],
+            'V3-J09' => ['Chaqueta Ceniza', 'US$70'],
+            'GORRA-DRAGON-GRIS' => ['Gorra Dragón gris', 'US$20'],
+        ];
+        foreach ($pieces as $piece) {
+            $code = $piece->getAttribute('data-product-code');
+            $this->assertArrayHasKey($code, $expected);
+            foreach ($expected[$code] as $text) {
+                $this->assertStringContainsString($text, $piece->textContent);
+            }
+            unset($expected[$code]);
+            $this->assertStringContainsString('Próximamente', $piece->textContent);
+            $links = $xpath->query('.//a', $piece);
+            $this->assertSame(1, $links->length);
+            $link = $links->item(0);
+            $this->assertTrue($link->hasAttribute('data-merch-enlarge'));
+            $this->assertStringEndsWith('-1536.webp', $link->getAttribute('href'));
+            $this->assertSame([1536, 1024], array_slice(getimagesize(public_path($link->getAttribute('href'))), 0, 2));
+            $image = $xpath->query('.//img', $piece)->item(0);
+            $this->assertSame([768, 512], array_slice(getimagesize(public_path($image->getAttribute('src'))), 0, 2));
+            $this->assertNotEmpty($image->getAttribute('alt'));
+        }
+        $this->assertSame([], $expected);
+        $this->assertSame(8, $xpath->query('//a[@data-merch-enlarge]')->length);
+        Http::assertNothingSent();
+    }
+
     public function test_dragon_wing_presentation_is_public_and_does_not_open_checkout(): void
     {
         Http::preventStrayRequests();

@@ -1,0 +1,17 @@
+# Official collection assets — December 2, 2026
+
+Reny selected these seven original mockups in the merchandise thread and approved USD 40 for each T-shirt, USD 70 for each hoodie and the Ceniza jacket, and USD 20 for the cap. This is the centered gray dragon cap correction, not the earlier cap design. The garment artwork and both views are preserved without cropping or regeneration.
+
+Source: `Reny-assets-originales-tienda-2026-12-02.zip`, delivered in Slack thread `1796227481.104919`. The source inventory records the original archives and SHA-256 hashes. The files below were verified against those hashes before WebP conversion with Pillow (quality 90, method 6), at 768 × 512 and 1536 × 1024. Total exports: 1,141,946 bytes. Only the responsive exports are shipped; the source mockups stay in the supplied archive.
+
+| Product code | Public file stem | Source PNG SHA-256 |
+| --- | --- | --- |
+| V3-T07 | `camiseta-marfil-vivo` | `9124103589f678cd65b2eb4172a068a3b94431626fa2badd44028dae99d72103` |
+| V3-T02 | `camiseta-dragon-sombra` | `5cf195d9fe4146077903003e54d00429d69ffe8c6cbec43160d31f24019d3866` |
+| V3-H07 | `hoodie-marfil-vivo` | `a6cb98030275640df23678c5d2f6a93a759bf98cbae2ddf4bb60aab02c0a4f01` |
+| V3-J09 | `chaqueta-ceniza` | `74e20a567b45c7ed6aeaebed19af37cdc1e6a1ba61e33371f7c67d890945bb3f` |
+| T02 | `camiseta-luna-roja` | `86b187a760846de16a557323646981a6491fd9cc7ce254c1a6e71aab68ef2adb` |
+| GORRA-DRAGON-GRIS | `gorra-dragon-gris` | `d4871c1f9312be51d2f4ebc9472f3797030ea69d99033d66ba80dbb0f9e5e4ea` |
+| H07 | `hoodie-reliquia` | `295f58ea83ed7db3f7942f56294b3f0fd76fc96e9d4eb33bb7864774c3e8effb` |
+
+The existing five Dragon Wing photographs, USD 179 price and US3–US13 size selection are retained from #296. These additions are presented in `/newlanding`, with prices and enlargement links. They do not publish catalog records, enable checkout, assert stock, introduce garment sizes or place supplier orders. Purchase activation remains tracked in #291/#292.
