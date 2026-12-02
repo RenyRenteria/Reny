@@ -77,7 +77,7 @@ test('gallery supports keyboard, enlarged image, Escape, backdrop and focus rest
     await expect(card).toBeFocused();
 });
 
-test('without JavaScript the shoe card keeps its price and opens the photograph', async ({ browser, baseURL }) => {
+test('without JavaScript the shoe card keeps its price and opens the approved catalog artwork', async ({ browser, baseURL }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();
     try {
@@ -85,7 +85,7 @@ test('without JavaScript the shoe card keeps its price and opens the photograph'
         await expect(page.locator('[data-product-code="DRAGON-WING"]')).toContainText('US$179');
         await expect(page.locator('[data-product-code="DRAGON-WING"]')).toContainText('Próximamente');
         await page.locator('[data-dragon-details]').click();
-        await expect(page).toHaveURL(/pair-front-1200\.webp$/);
+        await expect(page).toHaveURL(/catalog-1536\.webp$/);
     } finally {
         await context.close();
     }

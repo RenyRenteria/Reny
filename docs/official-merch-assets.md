@@ -15,3 +15,9 @@ Source: `Reny-assets-originales-tienda-2026-12-02.zip`, delivered in Slack threa
 | H07 | `hoodie-reliquia` | `295f58ea83ed7db3f7942f56294b3f0fd76fc96e9d4eb33bb7864774c3e8effb` |
 
 The existing five Dragon Wing photographs, USD 179 price and US3–US13 size selection are retained from #296. These additions are presented in `/newlanding`, with prices and enlargement links. They do not publish catalog records, enable checkout, assert stock, introduce garment sizes or place supplier orders. Purchase activation remains tracked in #291/#292.
+
+## Wings catalog cover approved December 2, 2026
+
+Reny approved `Reny-Wings-catalogo-v1.png` in Slack thread `1796227481.104919` ("bomb súbelo"). This generated catalog mockup presents the pair on an ivory background to match the collection. Source SHA-256: `c8aa66a6b94581886b90a03c23ff50a51031b0d2e0b234a9ec8d3a3f88e670c0`.
+
+The Dragon Wing grid card and its no-JavaScript image link use `dragon-wing/catalog-768.webp` (768 × 512, 35,324 bytes) and `dragon-wing/catalog-1536.webp` (1536 × 1024, 121,434 bytes). Exported with cwebp quality 90, method 6, preserving the full approved composition. The five supplied product photos remain in the details gallery, alongside the USD 179 price and existing size controls.
