@@ -8,15 +8,8 @@
         ['file' => 'pair-alternate', 'label' => 'Par, vista alternativa'],
     ];
     $dragonPath = '/newlanding-assets/merch/dragon-wing/';
-    $collection = [
-        ['code' => 'V3-T07', 'name' => 'Camiseta Marfil vivo', 'image' => 'camiseta-marfil-vivo', 'price' => 40],
-        ['code' => 'V3-T02', 'name' => 'Camiseta Dragón sombra', 'image' => 'camiseta-dragon-sombra', 'price' => 40],
-        ['code' => 'T02', 'name' => 'Camiseta Luna roja', 'image' => 'camiseta-luna-roja', 'price' => 40],
-        ['code' => 'V3-H07', 'name' => 'Hoodie Marfil vivo', 'image' => 'hoodie-marfil-vivo', 'price' => 70],
-        ['code' => 'H07', 'name' => 'Hoodie Reliquia', 'image' => 'hoodie-reliquia', 'price' => 70],
-        ['code' => 'V3-J09', 'name' => 'Chaqueta Ceniza', 'image' => 'chaqueta-ceniza', 'price' => 70],
-        ['code' => 'GORRA-DRAGON-GRIS', 'name' => 'Gorra Dragón gris', 'image' => 'gorra-dragon-gris', 'price' => 20],
-    ];
+    $collection = config('official_merch.products');
+    $dragonWing = config('official_merch.dragon_wing');
     $collectionPath = '/newlanding-assets/merch/official/';
 @endphp
 
@@ -63,7 +56,7 @@
             </span>
             <span class="merch-info">
               <span class="merch-piece-name" id="piece-dragon-wing">Dragon Wing Sneaker</span>
-              <span class="merch-piece-detail collection-price">US$179 USD</span>
+              <span class="merch-piece-detail collection-price">US${{ $dragonWing['price'] }} USD</span>
               <span class="merch-piece-detail">Próximamente</span>
             </span>
           </a>
@@ -104,7 +97,7 @@
         <p class="merch-eyebrow">RENY RENTERIA · MERCH</p>
         <h3 id="dragon-title">Dragon Wing Sneaker</h3>
         <p class="dragon-tagline">Un poco de Reny. Mucho de ti.</p>
-        <p class="dragon-price">US$179 <span>USD</span></p>
+        <p class="dragon-price">US${{ $dragonWing['price'] }} <span>USD</span></p>
         <p class="dragon-muted">Precio del producto. Envío e impuestos por confirmar.</p>
         <fieldset class="dragon-sizes" aria-describedby="dragon-availability">
           <legend>Talla US <span>US3–US13</span></legend>

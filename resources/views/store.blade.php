@@ -20,6 +20,7 @@
         : ($isMerchPage ? ['merch'] : ['event_primary', 'event_secondary', 'album', 'merch']))
         ->map(fn (string $key): array => data_get($storefront, "slots.{$key}", []))
         ->filter()
+        ->reject(fn (array $slot): bool => ($slot['product_key'] ?? '') === 'merch')
         ->values();
     $moneyLabel = function (int $amountCents, string $currency): string {
         $prefix = strtoupper($currency) === 'USD' ? '$' : strtoupper($currency).' ';
@@ -106,7 +107,7 @@
         ->reject(fn (array $slot, int $index): bool => $index >= $baseStorefrontSlots->count()
             && $representedProductKeys->contains($slot['product_key'] ?? null))
         ->reject(fn (array $slot): bool => ! $isShowsPage && (
-            ($slot['product_key'] ?? null) === 'concert'
+            in_array(($slot['product_key'] ?? null), ['concert', 'merch'], true)
             || str((string) ($slot['title'] ?? ''))->squish()->lower()->toString() === 'reny renteria en concierto'
         ))
         ->unique(fn (array $slot): string => (string) ($slot['product_key'] ?? $slot['key'] ?? ''))
@@ -227,15 +228,13 @@
                         </section>
                     @endif
 
+                    @unless ($isShowsPage)
+                        @include('partials.store-official-merch')
+                    @endunless
+
+                    @if ($storefrontSlots->isNotEmpty())
                     <section class="storefront" aria-label="{{ $isShowsPage ? 'Shows' : ($isMerchPage ? 'Merch oficial' : 'Store products') }}">
                         <div class="storefront-grid">
-                            @if ($isMerchPage && $storefrontSlots->isEmpty())
-                                <div class="merch-empty">
-                                    <h2>Nuevas colecciones en camino</h2>
-                                    <p>Vuelve pronto para descubrir los próximos lanzamientos de merch.</p>
-                                    <a class="artist-button" href="{{ route('contacto') }}">Consultar por merch</a>
-                                </div>
-                            @endif
                             @foreach ($storefrontSlots as $slot)
                             @php
                                 $slotKey = $slot['key'] ?? 'slot-'.$loop->index;
@@ -353,6 +352,7 @@
                             @endforeach
                         </div>
                     </section>
+                    @endif
                     <x-royal-pass-banner :pass="$royalPass" :show-images="false" />
                 </div>
             </main>
