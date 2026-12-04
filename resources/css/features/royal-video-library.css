@@ -1,0 +1,44 @@
+.reny-site .royals-shell .community-content { max-width: 1440px; margin: 0 auto; padding: 32px clamp(16px, 4vw, 56px) 64px; }
+.royal-library-heading { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin: 36px 0; }
+.royal-library-heading > div > p { color: var(--ruby); font-size: 12px; letter-spacing: .16em; margin: 0 0 12px; }
+.reny-site .royal-library-heading h1 { font-size: clamp(32px, 4vw, 52px); letter-spacing: -.04em; line-height: 1.1; margin: 0; }
+.royal-library-heading > p { max-width: 340px; color: var(--muted); font-size: 15px; line-height: 1.6; margin: 0; }
+.reny-site .royals-shell .royal-library { display: block; width: 100%; }
+.reny-site .royal-library .community-feed-heading { padding: 0 0 20px; margin: 0; border-bottom: 1px solid var(--line); }
+.reny-site .royal-library .community-feed-heading h2 { font-size: 22px; }
+.royal-video-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px 24px; margin-top: 24px; align-items: start; }
+.reny-site .royal-video-grid .community-post-card { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; min-width: 0; overflow: visible; }
+.royal-video-card { position: relative; }
+.royal-video-thumbnail { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; border: 0; border-radius: 8px; background: #201d1e; overflow: hidden; cursor: pointer; color: #fff; }
+.royal-video-thumbnail img { width: 100%; height: 100%; object-fit: cover; transition: transform .2s; }
+.royal-video-thumbnail:hover img { transform: scale(1.03); }
+.royal-video-thumbnail:focus-visible { outline: 3px solid var(--ruby); outline-offset: 4px; }
+.royal-video-play { display: grid; place-items: center; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 48px; height: 48px; border-radius: 50%; background: rgb(32 29 30 / 75%); font-size: 16px; }
+.royal-video-badge { position: absolute; right: 10px; bottom: 10px; border-radius: 4px; background: rgb(32 29 30 / 90%); padding: 4px 8px; font-size: 11px; font-weight: 500; }
+.reny-site .royal-video-card > .community-video-view-count { display: block; position: static; padding: 8px 0 0; font-size: 12px; background: transparent; color: var(--muted); }
+.reny-site .royal-video-grid .community-post-head { margin: 14px 0 10px; }
+.reny-site .royal-video-grid .community-reny-avatar { width: 32px; height: 32px; min-width: 32px; font-size: 13px; }
+.reny-site .royal-video-grid .community-post-card > h3 { margin: 0; font-size: 18px; line-height: 1.4; letter-spacing: -.015em; overflow-wrap: anywhere; }
+.royal-post-cover { display: block; width: 100%; max-height: 320px; object-fit: cover; border-radius: 8px; }
+.royal-post-details { margin-top: 8px; }
+.royal-post-details > summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; color: var(--muted); font-size: 13px; }
+.royal-post-details > summary::after { content: '+'; margin-left: auto; }
+.royal-post-details[open] > summary::after { content: '−'; }
+.royal-post-details .community-post-copy { font-size: 14px; }
+.royal-video-grid .community-post-actions { flex-wrap: wrap; gap: 8px; }
+.royal-video-grid .community-post-actions > div { flex-wrap: wrap; }
+.reny-site .royal-watch-dialog { width: min(960px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); overflow: auto; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--ivory); color: var(--ink); }
+.royal-watch-dialog::backdrop { background: rgb(0 0 0 / 75%); }
+.royal-watch-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 16px; }
+.royal-watch-heading h2 { font-size: 18px; line-height: 1.4; margin: 0; }
+.royal-watch-heading button { flex: 0 0 48px; width: 48px; min-height: 48px; border: 0; border-radius: 8px; background: transparent; cursor: pointer; color: inherit; }
+.royal-watch-dialog video, .royal-watch-dialog iframe { display: block; width: 100%; aspect-ratio: 16 / 9; max-height: 65dvh; object-fit: contain; background: #000; border: 0; }
+.royal-video-upsell { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 20px; font-size: 14px; }
+.royal-video-upsell p { flex: 1 1 100%; margin: 0; }
+.royal-video-upsell a { display: inline-flex; align-items: center; min-height: 48px; }
+.royal-unlock-link { padding: 0 20px; background: var(--ruby); color: #fff; border-radius: 8px; text-decoration: none; }
+.royal-unlock-link:hover { background: #6f1b22; }
+.royal-video-error { padding: 16px; }
+@media (max-width: 1000px) { .royal-video-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .royal-video-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; } .royal-library-heading { display: block; margin: 24px 0; } .royal-library-heading > p { margin-top: 16px; } .royal-library .community-feed-heading { flex-wrap: wrap; gap: 8px; } .royal-watch-heading h2 { font-size: 16px; } }
+@media (prefers-reduced-motion: reduce) { .royal-video-thumbnail img { transition: none; } }

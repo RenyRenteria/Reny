@@ -75,9 +75,7 @@ class EntitlementGateTest extends TestCase
     {
         $this->get('/community')
             ->assertOk()
-            ->assertSee('Posts de Reny')
-            ->assertSee('Inicia sesión para escribir')
-            ->assertSee('Puedes leer el chat; enviar mensajes requiere Royal Pass.')
+            ->assertSee('Videos y novedades')
             ->assertDontSee('data-community-live-chat-form', false)
             ->assertDontSee('Create group');
     }

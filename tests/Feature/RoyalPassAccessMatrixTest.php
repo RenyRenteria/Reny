@@ -69,7 +69,6 @@ class RoyalPassAccessMatrixTest extends TestCase
             ->get('/community')
             ->assertOk()
             ->assertSee('The complete community post stays readable.')
-            ->assertSee('Royal Pass requerido')
             ->assertSee('Obtén Royal Pass para comentar')
             ->assertSee('aria-label="Obtén Royal Pass para reaccionar"', false)
             ->assertSee('href="'.route('store').'"', false)
@@ -82,7 +81,7 @@ class RoyalPassAccessMatrixTest extends TestCase
             ->assertOk()
             ->assertSee('data-community-like', false)
             ->assertSee('data-community-reply-form', false)
-            ->assertSee('data-community-live-chat-form', false);
+            ->assertDontSee('data-community-live-chat-form', false);
     }
 
     public function test_royals_uses_the_home_royal_pass_banner_without_photos(): void

@@ -5,11 +5,14 @@ namespace App\Services;
 use App\Enums\ContentType;
 use App\Enums\EditorialAuditAction;
 use App\Enums\EditorialStatus;
+use App\Enums\MediaAssetType;
 use App\Enums\VisibilityAudience;
 use App\Models\ContentReleaseWindow;
 use App\Models\EditorialAuditLog;
 use App\Models\EditorialContent;
+use App\Models\MediaAsset;
 use App\Models\User;
+use App\Services\Media\RoyalVideoService;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
@@ -259,6 +262,12 @@ class EditorialWorkflowService
                 ],
             ])
             ->each(function (array $pivot, int $assetId) use ($content): void {
+                if ($content->type === ContentType::Post && $pivot['role'] === 'attachment') {
+                    $asset = MediaAsset::findOrFail($assetId);
+                    if ($asset->type === MediaAssetType::Video) {
+                        app(RoyalVideoService::class)->protect($asset);
+                    }
+                }
                 $content->mediaAssets()->attach($assetId, $pivot);
             });
     }
