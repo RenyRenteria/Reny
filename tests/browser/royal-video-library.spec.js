@@ -11,7 +11,7 @@ const signIn = async (page, account) => {
 const openVideo = async (page) => {
     await page.goto('/royals');
     await page.locator('[data-royal-video-open]').first().click();
-    const video = page.locator('dialog[open] video');
+    const video = page.locator('[data-royal-video]').first();
     await video.evaluate((node) => { node.muted = true; return node.play(); });
     await expect.poll(() => video.evaluate((node) => node.readyState)).toBeGreaterThanOrEqual(2);
     return video;

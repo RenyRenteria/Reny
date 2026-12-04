@@ -118,12 +118,15 @@ class RoyalVideoPlaybackTest extends TestCase
         $postKey = 'cms-post-'.$this->post->id;
         $oldKey = 'video-'.substr(hash('sha256', $postKey."\0".url($this->video->publicUrl())), 0, 32);
         CommunityVideoView::create(['post_key' => $postKey, 'video_key' => $oldKey, 'viewer_key' => str_repeat('a', 64)]);
+        $originalTimestamp = now()->subMonth()->startOfDay();
+        CommunityVideoView::query()->update(['created_at' => $originalTimestamp]);
         $migration = require database_path('migrations/2026_12_04_200000_protect_royal_post_videos.php');
         $migration->up();
         $migration->up();
         $newKey = 'video-'.substr(hash('sha256', $postKey."\0".$this->video->fresh()->publicUrl()), 0, 32);
         $this->assertDatabaseCount('community_video_views', 1);
         $this->assertDatabaseHas('community_video_views', ['video_key' => $newKey]);
+        $this->assertTrue(CommunityVideoView::sole()->created_at->equalTo($originalTimestamp));
         Storage::disk('public')->assertMissing($oldPath);
         Storage::disk('local')->assertExists($oldPath);
     }

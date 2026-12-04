@@ -30,9 +30,12 @@ return new class extends Migration
                     $newKey = 'video-'.substr(hash('sha256', $key."\0".$video->publicUrl()), 0, 32);
                     DB::transaction(function () use ($oldKey, $newKey): void {
                         CommunityVideoView::where('video_key', $oldKey)->eachById(function (CommunityVideoView $view) use ($newKey): void {
-                            CommunityVideoView::firstOrCreate([
+                            $replacement = CommunityVideoView::firstOrCreate([
                                 'video_key' => $newKey, 'viewer_key' => $view->viewer_key,
                             ], $view->only(['post_key', 'user_id']));
+                            if ($replacement->wasRecentlyCreated) {
+                                $replacement->forceFill($view->only(['created_at', 'updated_at']))->save();
+                            }
                             $view->delete();
                         });
                     });
