@@ -7,6 +7,11 @@ test('shop and merch show the approved eight-piece grid with an accessible galle
         await expect(collection.locator('[data-official-product]')).toHaveCount(8);
         await expect(page.locator('[data-buy="merch"]')).toHaveCount(0);
         await expect(collection.locator('[data-official-product="DRAGON-WING"]')).toContainText('US$179');
+        await expect(collection.locator('[data-merch-sizes]')).toHaveCount(7);
+        await expect(collection.locator('[data-official-product="V3-T07"] [data-merch-sizes]')).toHaveText('Tallas: S · M · L · XL · 2XL · 3XL · 4XL · 5XL');
+        await expect(collection.locator('[data-official-product="H07"] [data-merch-sizes]')).toHaveText('Tallas: XS · S · M · L · XL · 2XL · 3XL · 4XL · 5XL · 6XL');
+        await expect(collection.locator('[data-official-product="V3-J09"] [data-merch-product-note]')).toHaveText('Forro interior naranja');
+        await expect(collection.locator('[data-official-product="GORRA-DRAGON-GRIS"] [data-merch-sizes]')).toHaveText('Talla: M');
         const images = collection.locator('img');
         for (const image of await images.all()) {
             await image.scrollIntoViewIfNeeded();
@@ -38,6 +43,7 @@ test('merch image links work without JavaScript', async ({ browser, baseURL }) =
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();
     await page.goto(`${baseURL}/store`);
+    await expect(page.locator('[data-official-product="GORRA-DRAGON-GRIS"] [data-merch-sizes]')).toHaveText('Talla: M');
     await page.locator('[data-official-product="DRAGON-WING"] a').click();
     await expect(page).toHaveURL(/dragon-wing\/catalog-1536.webp$/);
     await context.close();
