@@ -94,9 +94,8 @@ test('member account and access states remain usable', async ({ page }, testInfo
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width + 1);
     await page.screenshot({ path: testInfo.outputPath('account.jpg'), type: 'jpeg', quality: 82, fullPage: true });
     await page.goto('/royals');
-    const chatTab = page.locator('[data-community-tab="chat"]');
-    if (await chatTab.isVisible()) await chatTab.click();
-    await expect(page.locator('[data-community-live-chat-form]')).toBeVisible();
+    await expect(page.locator('[data-community-live-chat-form]')).toHaveCount(0);
+    await expect(page.locator('.royal-video-grid')).toBeVisible();
     await expect(page.locator('[data-royal-pass-banner]')).toHaveCount(0);
 });
 

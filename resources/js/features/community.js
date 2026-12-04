@@ -1,3 +1,4 @@
+import { initializeRoyalVideos } from './royal-video-library.js';
 import {
     analyticsText,
     bindOnce,
@@ -1083,7 +1084,7 @@ const initializeCommunitySoftPollButtons = (root = document) => {
 
 const initializeCommunityInteractions = (root = document) => {
     initializeCommunityMobileTabs(root);
-    initializeCommunityLiveChat(root);
+    initializeRoyalVideos(root);
     initializeCommunityToastTriggers(root);
     initializeCommunityReactions(root);
     initializeCommunityVideoViews(root);

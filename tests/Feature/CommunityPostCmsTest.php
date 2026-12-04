@@ -144,7 +144,8 @@ class CommunityPostCmsTest extends TestCase
         $this->assertSame('attachment', $image->pivot->role);
         $this->assertSame('attachment', $video->pivot->role);
         Storage::disk('public')->assertExists($image->path);
-        Storage::disk('public')->assertExists($video->path);
+        Storage::disk('local')->assertExists($video->path);
+        Storage::disk('public')->assertMissing($video->path);
 
         $thumbnail = $post->mediaAssets->firstWhere('type', MediaAssetType::Thumbnail);
 
@@ -157,7 +158,7 @@ class CommunityPostCmsTest extends TestCase
             ->assertSee($image->publicUrl(), false)
             ->assertSee($video->publicUrl(), false)
             ->assertSee('poster="'.url($thumbnail->publicUrl()).'"', false)
-            ->assertSee('data-mobile-video-preview', false)
+            ->assertSee('data-royal-video', false)
             ->assertSee('playsinline', false);
 
         $removedVideoUrl = $video->publicUrl();
@@ -211,14 +212,15 @@ class CommunityPostCmsTest extends TestCase
         $this->assertNotNull($thumbnail);
         $this->assertSame(MediaAssetType::Video, $video->type);
         $this->assertSame(1024 * 1024 * 1024, $video->size_bytes);
-        Storage::disk('public')->assertExists($video->path);
+        Storage::disk('local')->assertExists($video->path);
+        Storage::disk('public')->assertMissing($video->path);
         Storage::disk('public')->assertExists($thumbnail->path);
 
         $this->get('/royals')
             ->assertOk()
             ->assertSee($video->publicUrl(), false)
             ->assertSee('poster="'.url($thumbnail->publicUrl()).'"', false)
-            ->assertSee('data-mobile-video-preview', false)
+            ->assertSee('data-royal-video', false)
             ->assertSee('playsinline', false);
     }
 

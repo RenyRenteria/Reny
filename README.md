@@ -102,3 +102,28 @@ Realtime. See Google's [page view documentation](https://developers.google.com/a
 composer test
 npm run build
 ```
+
+## Royal Pass video library
+
+`/royals` lists video thumbnails and opens a focused player. Guests, free accounts,
+expired passes and failed/refunded payments receive a separate 15-second MP4.
+Active Royal members and staff receive the original through the same authenticated
+media route. Every media request checks access and publication state, including
+byte-range requests; responses use `private, no-store`.
+
+The Royal video migration moves existing post attachments from public storage to
+`MEDIA_PRIVATE_DISK` and removes their old public files. Back up the database and
+media together before deployment. The public and private disks must differ and be
+local app-server disks. Keep private storage outside the web root. The migration
+can resume after an interrupted move when the private copy matches its checksum.
+It intentionally does not make originals public on rollback. New uploads and
+replacement uploads stay private. FFmpeg creates and caches the preview on first
+play; a generation failure returns 503, never the full video. Existing external
+video embeds are member-only; upload the source file in the post editor to offer
+a protected 15-second preview. Live chat is removed from this page; existing chat
+records and dedicated API routes are retained.
+
+For local browser checks, run `php artisan db:seed --class=RoyalVideoQaSeeder`
+after `QaAccountStateSeeder` (set `APP_URL` to the browser server URL). This creates
+three clearly scoped local fixtures with a real 24-second test video and never
+runs in production.

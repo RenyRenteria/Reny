@@ -38,9 +38,9 @@ class PageSettingsService
             ],
             'community' => [
                 'eyebrow' => 'Comunidad oficial',
-                'title' => 'Directo de Reny. Cerca de la comunidad.',
+                'title' => 'Royal Pass · Más cerca de Reny',
                 'subtitle' => 'Posts and live conversation',
-                'description' => 'Posts oficiales, anuncios y momentos exclusivos de Reny. La conversación continúa en el Live Chat.',
+                'description' => 'Videos y momentos exclusivos de Reny. Mira un adelanto de 15 segundos y disfruta los videos completos con Royal Pass.',
             ],
             'store' => [
                 'eyebrow' => 'Official Store',

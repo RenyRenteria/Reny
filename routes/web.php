@@ -28,6 +28,7 @@ use App\Http\Controllers\PhotoAssetController;
 use App\Http\Controllers\PointsController;
 use App\Http\Controllers\PublicContentController;
 use App\Http\Controllers\Royal\PremiumContentController;
+use App\Http\Controllers\RoyalVideoController;
 use App\Http\Controllers\StoreRsvpController;
 use App\Http\Controllers\TicketCheckInController;
 use Illuminate\Support\Facades\Route;
@@ -43,6 +44,8 @@ Route::get('/music/play/{content}', [MusicController::class, 'play'])->name('mus
 Route::get('/album/{album}', [MusicController::class, 'album'])->name('music.albums.show');
 Route::get('/videos', [PublicContentController::class, 'videos'])->name('videos');
 Route::get('/photos', [PublicContentController::class, 'photos'])->name('photos');
+Route::get('/royals/videos/{video}/playback.mp4', RoyalVideoController::class)
+    ->whereNumber('video')->name('royals.videos.playback');
 Route::get('/royals', [PublicContentController::class, 'community'])->name('royals');
 Route::get('/community', [PublicContentController::class, 'community'])->name('community.legacy');
 Route::get('/community/live-chat/messages', [CommunityInteractionController::class, 'liveChatMessages'])
