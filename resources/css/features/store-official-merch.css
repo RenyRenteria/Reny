@@ -85,6 +85,14 @@
     margin-top: 1.5rem;
 }
 
+.store-collection-sizes {
+    display: block;
+    margin: 0.35rem 0;
+    color: #665f54;
+    font-size: 0.75rem;
+    line-height: 1.5;
+}
+
 .store-merch-dialog {
     position: fixed;
     inset: 0;

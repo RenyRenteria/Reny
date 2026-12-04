@@ -18,6 +18,8 @@ test('official designs display approved prices and open their own image with foc
     await page.goto('/newlanding');
     await expect(page.locator('#coleccion article')).toHaveCount(8);
     await expect(page.locator('.merch-count')).toHaveText('08 PIEZAS');
+    await expect(page.locator('#coleccion [data-merch-sizes]')).toHaveCount(7);
+    await expect(page.locator('[data-product-code="V3-J09"] [data-merch-product-note]')).toHaveText('Forro interior naranja');
     const dialog = page.locator('#merch-dialog');
     for (const [name, price] of products) {
         const card = page.getByRole('article', { name, exact: true });
@@ -59,6 +61,7 @@ test('official designs and prices remain available without JavaScript', async ({
         for (const [name, price] of products) {
             await expect(page.getByRole('article', { name, exact: true })).toContainText(price);
         }
+        await expect(page.locator('[data-product-code="GORRA-DRAGON-GRIS"] [data-merch-sizes]')).toHaveText('Talla: M');
         await page.getByRole('link', { name: 'Ampliar diseño de Gorra Dragón gris' }).click();
         await expect(page).toHaveURL(/gorra-dragon-gris-1536\.webp$/);
     } finally {

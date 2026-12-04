@@ -32,6 +32,7 @@
                     </a>
                     <h3>{{ $piece['name'] }}</h3>
                     <p class="store-collection-price">US${{ $piece['price'] }} <span>USD</span></p>
+                    @include('partials.official-merch-sizes', ['piece' => $piece, 'detailClass' => 'store-collection-sizes'])
                     <p class="store-collection-availability">Próximamente</p>
                 </article>
             </li>
