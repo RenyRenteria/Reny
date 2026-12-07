@@ -36,7 +36,8 @@ class MediaLibraryService
                     throw new MediaUploadException('Short video uploads must use Mux direct upload.');
                 }
 
-                $isPublic = (bool) ($attributes['is_public'] ?? false);
+                $isPublic = (bool) ($attributes['is_public'] ?? false)
+                    && ! data_get($attributes, 'metadata.royal_video', false);
                 $disk = $isPublic ? config('media.public_disk', 'public') : config('media.private_disk', 'local');
                 $directory = 'media/'.$type->value.'/'.now()->format('Y/m');
 
@@ -92,7 +93,8 @@ class MediaLibraryService
     public function createMuxDirectUpload(User $actor, array $attributes, MuxVideoService $mux): array
     {
         $uuid = (string) Str::uuid();
-        $isPublic = (bool) ($attributes['is_public'] ?? false);
+        $isPublic = (bool) ($attributes['is_public'] ?? false)
+                    && ! data_get($attributes, 'metadata.royal_video', false);
         $upload = $mux->createDirectUpload($uuid, $isPublic);
 
         $asset = MediaAsset::create([

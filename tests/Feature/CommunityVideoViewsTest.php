@@ -42,7 +42,7 @@ class CommunityVideoViewsTest extends TestCase
             ->assertJsonPath('view_count', 1);
 
         $this->assertDatabaseCount('community_video_views', 1);
-        $this->get('/royals')
+        $this->actingAs(User::factory()->royal()->create())->get('/royals')
             ->assertOk()
             ->assertSee('data-community-video-view', false)
             ->assertSee('data-view-endpoint="'.$video['view_endpoint'].'"', false)

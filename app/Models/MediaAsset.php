@@ -79,6 +79,10 @@ class MediaAsset extends Model
 
     public function publicUrl(): ?string
     {
+        if ($this->type === MediaAssetType::Video && data_get($this->metadata, 'royal_video')) {
+            return route('royals.videos.playback', $this);
+        }
+
         if (! $this->is_public || $this->path === null || $this->disk !== config('media.public_disk', 'public')) {
             return null;
         }

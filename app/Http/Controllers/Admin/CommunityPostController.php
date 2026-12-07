@@ -376,11 +376,11 @@ class CommunityPostController extends Controller
                 $assets = $assets->concat($library->storeUploads($request->user(), [
                     'type' => $type,
                     'title' => trim((string) $request->input('title')).' attachment',
-                    'is_public' => true,
+                    'is_public' => $type !== MediaAssetType::Video->value,
                     'alt_text' => $type === MediaAssetType::Image->value
                         ? trim((string) $request->input('title'))
                         : null,
-                    'metadata' => ['source' => 'community_post_attachment'],
+                    'metadata' => ['source' => 'community_post_attachment', 'royal_video' => $type === MediaAssetType::Video->value],
                 ], $typedFiles->all()));
             }
         } catch (MediaUploadException $exception) {

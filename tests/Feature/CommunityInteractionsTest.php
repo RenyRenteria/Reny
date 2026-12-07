@@ -241,8 +241,7 @@ class CommunityInteractionsTest extends TestCase
         $this->actingAs($user)
             ->get('/community')
             ->assertOk()
-            ->assertSee('src="'.asset('storage/avatars/live-fan.jpg').'"', false)
-            ->assertSee('data-live-chat-avatar-image', false);
+            ->assertDontSee('data-live-chat-avatar-image', false);
     }
 
     public function test_live_chat_uses_initials_when_the_author_has_no_avatar(): void
@@ -260,7 +259,7 @@ class CommunityInteractionsTest extends TestCase
 
         $response = $this->actingAs($user)->get('/community')->assertOk();
 
-        $response->assertSee('<span>RR</span>', false);
+        $response->assertDontSee('data-community-live-chat', false);
         $this->assertSame(0, substr_count($response->getContent(), 'data-live-chat-avatar-image'));
     }
 

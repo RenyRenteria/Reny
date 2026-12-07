@@ -4,7 +4,6 @@
     $communityPoll = $community['poll'] ?? null;
     $canVoteOnPoll = (bool) ($communityPoll['can_vote'] ?? false);
     $pageSettings = $publicCms['page'] ?? [];
-    $liveChat = $community['live_chat'] ?? [];
     $canUseCommunityActions = (bool) ($community['can_use_actions'] ?? false);
     $canUsePostActions = (bool) ($community['can_use_post_actions'] ?? false);
     $communityGateHref = auth()->check() ? route('store') : route('login');
@@ -37,48 +36,12 @@
 
                 <x-royal-pass-banner :show-images="false" />
 
-                <nav class="community-mobile-tabs" role="tablist" aria-label="Secciones de Royals" aria-orientation="horizontal">
-                    <button
-                        class="is-active"
-                        id="communityFeedTab"
-                        type="button"
-                        role="tab"
-                        aria-selected="true"
-                        aria-controls="communityFeedPanel"
-                        tabindex="0"
-                        lang="en"
-                        data-community-tab="feed"
-                    >
-                        Posts
-                    </button>
-                    <button
-                        id="communityChatTab"
-                        type="button"
-                        role="tab"
-                        aria-selected="false"
-                        aria-controls="communityChatPanel"
-                        tabindex="-1"
-                        lang="en"
-                        data-community-tab="chat"
-                    >
-                        Chat <span>Live</span>
-                    </button>
-                </nav>
-
-                <div class="community-experience">
-                    <section
-                        class="community-feed-panel"
-                        id="communityFeedPanel"
-                        role="tabpanel"
-                        aria-labelledby="communityFeedTab"
-                        aria-label="Posts oficiales de Reny"
-                        tabindex="0"
-                        data-community-panel="feed"
-                    >
-                        <div class="community-welcome-card">
-                            <h1>Directo de Reny. Cerca de la comunidad.</h1>
-                        </div>
-
+                <header class="royal-library-heading">
+                    <div><p>ROYAL PASS</p><h1>Más cerca de Reny</h1></div>
+                    <p>{{ $canUsePostActions ? 'Tu pase está activo. Disfruta los videos completos.' : 'Mira los primeros 15 segundos. Vive la historia completa con Royal Pass.' }}</p>
+                </header>
+                <div class="community-experience royal-library">
+                    <section class="community-feed-panel" aria-label="Videos y publicaciones de Reny">
                         @if ($communityPoll)
                             <section
                                 class="poll-card"
@@ -116,86 +79,35 @@
                             </section>
                         @endif
 
-                        <div class="community-feed-heading">
-                            <h2>Posts de Reny</h2>
-                            <span><b aria-hidden="true">✓</b> Cuenta oficial</span>
-                        </div>
-
+                        <div class="community-feed-heading"><h2>Videos y novedades</h2><span>Reny Rentería · Cuenta oficial</span></div>
+                        <div class="royal-video-grid">
                         @forelse ($communityPosts as $post)
                             <article class="community-post-card" id="{{ $post['key'] }}" data-title="{{ $post['title'] }}">
+                                @php
+                                    $videos = collect($post['media_items'] ?? [])->whereIn('type', ['video', 'embed'])->values();
+                                @endphp
+                                @foreach ($videos as $media)
+                                    @include('partials.royal-video-card', ['videoIndex' => $loop->index])
+                                @endforeach
+                                @if ($videos->isEmpty() && ! empty($post['image_url']))
+                                    <img class="royal-post-cover" src="{{ $post['image_url'] }}" alt="{{ $post['image_alt'] }}" loading="lazy">
+                                @endif
                                 <header class="community-post-head">
-                                    <div class="community-reny-avatar" aria-hidden="true">
-                                        <span>R</span>
-                                        @if ($post['avatar_url'] ?? null)
-                                            <img src="{{ $post['avatar_url'] }}" alt="" data-community-post-avatar>
-                                        @endif
-                                    </div>
-                                    <div>
-                                        <strong>Reny <span aria-label="Cuenta verificada">✓</span></strong>
-                                        <small>@renyoficial · {{ $post['time'] }}</small>
-                                    </div>
+                                    <div class="community-reny-avatar" aria-hidden="true"><span>R</span>@if ($post['avatar_url'] ?? null)<img src="{{ $post['avatar_url'] }}" alt="" data-community-post-avatar>@endif</div>
+                                    <div><strong>Reny <span aria-label="Cuenta verificada">✓</span></strong><small>{{ $post['time'] }}</small></div>
                                 </header>
-
                                 <h3>{{ $post['title'] }}</h3>
+                                <details class="royal-post-details"><summary>Descripción y comentarios</summary>
                                 <div class="community-post-copy">{!! $post['body_html'] !!}</div>
-
-                                @if (! empty($post['image_url']))
-                                    <div class="community-post-media">
-                                        <img src="{{ $post['image_url'] }}" alt="{{ $post['image_alt'] }}">
-                                    </div>
-                                @endif
-
-                                @if (! empty($post['media_items']))
-                                    <div class="community-post-embeds">
-                                        @foreach ($post['media_items'] as $media)
-                                            @if ($media['type'] === 'image')
-                                                <img src="{{ $media['url'] }}" alt="Contenido visual de {{ $post['title'] }}" loading="lazy">
-                                            @elseif ($media['type'] === 'video')
-                                                <div class="community-post-video" data-community-video>
-                                                    <video
-                                                        controls
-                                                        preload="metadata"
-                                                        playsinline
-                                                        data-mobile-video-preview
-                                                        data-community-video-view
-                                                        data-view-endpoint="{{ $media['view_endpoint'] }}"
-                                                        data-analytics-id="{{ $media['view_key'] }}"
-                                                        data-analytics-type="community_video"
-                                                        @if (! empty($media['poster_url'])) poster="{{ $media['poster_url'] }}" @endif
-                                                    >
-                                                        <source src="{{ $media['url'] }}">
-                                                    </video>
-                                                    <span
-                                                        class="community-video-view-count"
-                                                        data-video-view-count
-                                                        aria-label="{{ $media['view_count'] }} {{ $media['view_count'] === 1 ? 'vista' : 'vistas' }}"
-                                                    >
-                                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"></path><circle cx="12" cy="12" r="2.5"></circle></svg>
-                                                        <span data-video-view-count-value>{{ number_format($media['view_count']) }}</span>
-                                                        <span data-video-view-count-label>{{ $media['view_count'] === 1 ? 'vista' : 'vistas' }}</span>
-                                                    </span>
-                                                </div>
-                                            @elseif ($media['type'] === 'audio')
-                                                <audio controls preload="metadata">
-                                                    <source src="{{ $media['url'] }}">
-                                                </audio>
-                                            @elseif ($media['type'] === 'embed')
-                                                <iframe
-                                                    src="{{ $media['embed_url'] }}"
-                                                    title="{{ $media['label'] }} en {{ $post['title'] }}"
-                                                    loading="lazy"
-                                                    allow="autoplay; encrypted-media; picture-in-picture"
-                                                    allowfullscreen
-                                                ></iframe>
-                                            @else
-                                                <a href="{{ $media['url'] }}" target="_blank" rel="noopener noreferrer nofollow">
-                                                    {{ $media['label'] }} <span aria-hidden="true">↗</span>
-                                                </a>
-                                            @endif
-                                        @endforeach
-                                    </div>
-                                @endif
-
+                                @foreach ($post['media_items'] ?? [] as $media)
+                                    @if ($media['type'] === 'image')
+                                        <img class="royal-post-cover" src="{{ $media['url'] }}" alt="Contenido visual de {{ $post['title'] }}" loading="lazy">
+                                    @elseif ($media['type'] === 'audio')
+                                        <audio controls preload="none" src="{{ $media['url'] }}"></audio>
+                                    @elseif ($media['type'] === 'link')
+                                        <a href="{{ $media['url'] }}" target="_blank" rel="noopener noreferrer nofollow">{{ $media['label'] }}</a>
+                                    @endif
+                                @endforeach
                                 <div class="community-post-actions">
                                     <div>
                                         @if ($canUsePostActions)
@@ -244,7 +156,8 @@
                                                 <article>
                                                     <header><strong>{{ $reply['author'] }}</strong><time>{{ $reply['time'] }}</time></header>
                                                     <p>{{ $reply['body'] }}</p>
-                                                </article>
+                                                    </details>
+                            </article>
                                             @endforeach
                                         </section>
                                     @endif
@@ -267,6 +180,7 @@
                                 @else
                                     <p class="community-comments-disabled">Los comentarios están desactivados para este post.</p>
                                 @endif
+                                </details>
                             </article>
                         @empty
                             <div class="community-empty-state">
@@ -274,101 +188,9 @@
                                 <p>Los nuevos posts oficiales de Reny aparecerán aquí.</p>
                             </div>
                         @endforelse
+                        </div>
                     </section>
 
-                    <section
-                        class="community-live-chat-panel"
-                        id="communityChatPanel"
-                        role="tabpanel"
-                        aria-labelledby="communityChatTab"
-                        aria-label="Live Chat"
-                        tabindex="0"
-                        data-community-panel="chat"
-                        data-community-live-chat
-                        data-messages-endpoint="{{ $liveChat['messages_endpoint'] ?? '' }}"
-                        data-current-user-id="{{ $liveChat['current_user_id'] ?? '' }}"
-                    >
-                        <section class="community-live-chat-card">
-                            <header class="community-chat-head">
-                                <div>
-                                    <div><h2 lang="en">Live Chat</h2><span>En vivo</span></div>
-                                    <p data-live-chat-status>Actualización automática · chat moderado</p>
-                                </div>
-                                <span class="community-live-pulse" aria-label="Chat activo"></span>
-                            </header>
-
-                            <div class="community-pinned-message">
-                                <strong>Mensaje fijado</strong>
-                                <p>{{ $liveChat['pinned_message'] ?? '' }}</p>
-                            </div>
-
-                            <div class="community-live-messages" data-live-chat-messages aria-live="polite">
-                                @forelse (($liveChat['messages'] ?? []) as $message)
-                                    <article
-                                        @class([
-                                            'community-live-message',
-                                            'is-self' => $message['is_self'],
-                                            'is-host' => $message['is_host'],
-                                        ])
-                                        data-chat-message-id="{{ $message['id'] }}"
-                                        data-chat-user-id="{{ $message['user_id'] }}"
-                                    >
-                                        <div class="community-chat-avatar" aria-hidden="true">
-                                            <span>{{ $message['initials'] }}</span>
-                                            @if ($message['avatar_url'] ?? null)
-                                                <img src="{{ $message['avatar_url'] }}" alt="" data-live-chat-avatar-image>
-                                            @endif
-                                        </div>
-                                        <div>
-                                            <header>
-                                                <strong>{{ $message['author'] }}</strong>
-                                                @if ($message['is_host'])
-                                                    <span lang="en">Host</span>
-                                                @endif
-                                                <time>{{ $message['time'] }}</time>
-                                            </header>
-                                            <p>{{ $message['text'] }}</p>
-                                            @if ($message['block_endpoint'] || $message['moderation_endpoint'])
-                                                <div class="community-live-message-actions">
-                                                    @if ($message['block_endpoint'])
-                                                        <button type="button" data-chat-block-endpoint="{{ $message['block_endpoint'] }}">Bloquear</button>
-                                                    @endif
-                                                    @if ($message['moderation_endpoint'])
-                                                        <button type="button" data-chat-moderate-endpoint="{{ $message['moderation_endpoint'] }}">Ocultar</button>
-                                                    @endif
-                                                </div>
-                                            @endif
-                                        </div>
-                                    </article>
-                                @empty
-                                    <div class="community-chat-empty" data-live-chat-empty>
-                                        <strong>El chat está listo</strong>
-                                        <p>Sé la primera persona en iniciar la conversación.</p>
-                                    </div>
-                                @endforelse
-                            </div>
-
-                            <footer class="community-chat-composer">
-                                <x-access-gate
-                                    section="community"
-                                    :title="$communityGateTitle"
-                                    preview="Puedes leer el chat; enviar mensajes requiere Royal Pass."
-                                    :cta="$communityGateCta"
-                                    :href="$communityGateHref"
-                                >
-                                    <form data-community-live-chat-form data-endpoint="{{ $liveChat['message_endpoint'] ?? '' }}">
-                                        <label class="sr-only" for="liveChatMessage">Mensaje de chat</label>
-                                        <input id="liveChatMessage" name="body" type="text" maxlength="300" placeholder="Escribe un mensaje...">
-                                        <button type="submit" aria-label="Enviar mensaje">
-                                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"></path><path d="M22 2 11 13"></path></svg>
-                                        </button>
-                                        <p class="community-form-status" data-form-status></p>
-                                    </form>
-                                </x-access-gate>
-                                <p>Sé amable · El spam y el abuso se moderan</p>
-                            </footer>
-                        </section>
-                    </section>
                 </div>
             </main>
             <x-public-footer />

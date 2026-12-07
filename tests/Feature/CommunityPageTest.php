@@ -28,26 +28,14 @@ class CommunityPageTest extends TestCase
         $response = $this->get('/royals');
 
         $response->assertOk();
-        $response->assertSee('Directo de Reny. Cerca de la comunidad.');
-        $response->assertSee('Posts de Reny');
-        $response->assertSee('Live Chat');
-        $response->assertSee('data-community-tab="feed"', false);
-        $response->assertSee('data-community-tab="chat"', false);
-        $response->assertDontSee('class="tab is-active"', false);
-        $response->assertSee('newlanding-assets/assets/signature-black.png');
-        $response->assertDontSee('class="stage-lights"', false);
-        $response->assertSee('class="community-shell home-shell royals-shell"', false);
+        $response->assertSee('Más cerca de Reny');
+        $response->assertSee('Videos y novedades');
+        $response->assertSee('royal-video-grid', false);
+        $response->assertDontSee('Live Chat');
+        $response->assertDontSee('data-community-tab', false);
+        $response->assertDontSee('data-community-live-chat', false);
         $response->assertSee('<link rel="canonical" href="'.route('royals').'">', false);
-
         $html = $response->getContent();
-
-        $this->assertMatchesRegularExpression(
-            '/<div class="community-welcome-card">\s*<h1>Directo de Reny\. Cerca de la comunidad\.<\/h1>\s*<\/div>/',
-            $html,
-        );
-        $this->assertSame(2, substr_count($html, 'newlanding-assets/assets/signature-black.png'));
-        $this->assertSame(1, substr_count($html, 'class="community-experience"'));
-        $this->assertSame(1, substr_count($html, 'class="community-live-chat-panel"'));
         $this->assertSame(0, substr_count($html, 'class="community-post-card'));
         $this->assertSame(0, substr_count($html, 'class="vote-card"'));
         $this->assertSame(0, substr_count($html, 'class="club-card"'));
@@ -215,7 +203,7 @@ class CommunityPageTest extends TestCase
         $response
             ->assertSee($avatarSource, false)
             ->assertSee('data-community-post-avatar', false);
-        $this->assertSame(2, substr_count($response->getContent(), $avatarSource));
+        $this->assertSame(1, substr_count($response->getContent(), $avatarSource));
     }
 
     public function test_empty_or_invalid_community_config_does_not_render_fallback_cards(): void
