@@ -1,5 +1,7 @@
 # New homepage workspace
 
+Current update (December 9, 2026): Royal Pass now replaces the concert hero, and the merch banner features a woman and man under “Tu estilo. Tu era.” See [implementation and image provenance](newlanding-royal-merch-20261209.md). The sections below record earlier iterations.
+
 `/newlanding` hosts the approved Takeover hero while the rest of the new homepage is developed. It uses a standalone Blade view and local assets, with no database changes or changes to `/`. The preview returns `noindex, nofollow` in its HTML and HTTP header, and does not load production analytics.
 
 - View: `resources/views/newlanding.blade.php`

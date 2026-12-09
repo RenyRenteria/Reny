@@ -5,47 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#201D1E">
   <meta name="robots" content="noindex, nofollow">
-  <title>Reny Renteria Takeover · Nuevo inicio</title>
+  <title>Royal Pass · Reny Renteria</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="/newlanding-assets/styles.css?v=20261202-original-grid">
+  <link rel="stylesheet" href="/newlanding-assets/styles.css?v=20261209-royal-duo">
 </head>
 <body id="top">
-  <a class="skip-link" href="#concert-title">Saltar al contenido</a>
+  <a class="skip-link" href="#royal-title">Saltar al contenido</a>
   <main>
-    <section class="hero" aria-labelledby="concert-title">
-      <picture class="hero-art" aria-hidden="true">
-        <source media="(max-width: 900px)" srcset="/newlanding-assets/assets/takeover-fondo-movil.png">
-        <img src="/newlanding-assets/assets/takeover-fondo-escritorio.png" alt="" fetchpriority="high">
-      </picture>
-      <div class="shade" aria-hidden="true"></div>
-      @include('partials.newlanding-navigation')
-      <div class="copy">
-        <p class="eyebrow"><span aria-hidden="true"></span> RENY EN VIVO</p>
-        <h1 id="concert-title"><span class="artist-name">Reny Renteria</span><span class="show-name">TAKEOVER</span></h1>
-        <p class="tagline">Una noche para vivirla de cerca.</p>
-        <div class="details" id="concert-details">
-          <p>Sábado 2 de octubre de 2027</p>
-          <p class="venue">Rock &amp; Folk</p>
-        </div>
-        <div class="countdown" aria-label="Cuenta regresiva hasta el 2 de octubre de 2027 a las 8:30 p. m., hora de Panamá">
-          <div><span class="number" data-unit="days">—</span><span class="unit">DÍAS</span></div>
-          <div><span class="number" data-unit="hours">—</span><span class="unit">HORAS</span></div>
-          <div><span class="number" data-unit="minutes">—</span><span class="unit">MIN</span></div>
-          <div><span class="number" data-unit="seconds">—</span><span class="unit">SEG</span></div>
-        </div>
-        <p class="countdown-note" id="countdown-note">Show 8:30 p. m. · Hora de Panamá</p>
-        <div class="actions">
-          <a class="primary" href="{{ route('store.checkout', ['product' => 'reny-renteria-takeover-2027']) }}">Comprar entradas <span aria-hidden="true">↗</span></a>
-          <a class="calendar" href="/newlanding-assets/reny-takeover.ics" download>Guardar fecha <span aria-hidden="true">↗</span></a>
-        </div>
-      </div>
-      <footer class="hero-footer"><span>UNA NOCHE. TODO RENY.</span><span>ROCK &amp; FOLK <i aria-hidden="true">·</i> 02 OCT 2027</span></footer>
-    </section>
+    @include('partials.newlanding-royal-pass')
     @include('partials.newlanding-merch-banner')
     @include('partials.newlanding-merch')
-    @include('partials.newlanding-royal-pass')
   </main>
   @include('partials.newlanding-footer')
-  <script src="/newlanding-assets/script.js?v=20261202-original-grid" defer></script>
+  <script src="/newlanding-assets/script.js?v=20261209-royal-duo" defer></script>
 </body>
 </html>

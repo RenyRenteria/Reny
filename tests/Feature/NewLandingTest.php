@@ -65,7 +65,7 @@ class NewLandingTest extends TestCase
             ->assertDontSee('Fotografía, piezas y nombres provisionales')
             ->assertDontSee('data-buy=', false)
             ->assertDontSee('/store/checkout/merch', false)
-            ->assertSee(route('store.checkout', ['product' => 'reny-renteria-takeover-2027']), false)
+            ->assertSee(route('shows'), false)
             ->assertSee(route('store.checkout', ['product' => 'royal']), false);
 
         $document = new \DOMDocument;
