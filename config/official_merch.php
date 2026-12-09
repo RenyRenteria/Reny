@@ -2,7 +2,8 @@
 
 // Product names, artwork and USD prices approved by Reny on December 2, 2026.
 // Yoycol blank products and their published sizes approved December 4, 2026.
-// Presentation only: base codes are not custom template or fulfillment SKU IDs.
+// Base codes are not custom template or fulfillment SKU IDs.
+// Explicit YoycolProduct.official_code assignments connect these cards to checkout.
 return [
     'yoycol_bases' => [
         '3MTXZB23' => ['sizes' => ['S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL']],

@@ -58,7 +58,7 @@ class NewLandingTest extends TestCase
             ->assertSee('Dragon Wing Sneaker')
             ->assertSee('US$179')
             ->assertSee('US3–US13')
-            ->assertSee('Envío e impuestos por confirmar.')
+            ->assertSee('Envío según tarifa de Yoycol para tu destino, calculado antes de pagar.')
             ->assertSee('Compra aún no disponible.')
             ->assertDontSee('Nueve piezas')
             ->assertDontSee('nueve piezas')

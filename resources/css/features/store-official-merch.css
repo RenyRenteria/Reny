@@ -2,6 +2,24 @@
     color: var(--home-cream);
 }
 
+.store-collection-buy {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    margin-top: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    background: #28231d;
+    color: #f4f0e8;
+    font-size: 0.85rem;
+    text-decoration: none;
+}
+
+.store-collection-buy:focus-visible {
+    outline: 3px solid #e4b958;
+    outline-offset: 4px;
+}
+
 .store-collection-heading {
     display: flex;
     align-items: end;

@@ -19,7 +19,7 @@ class OfficialMerchStoreTest extends TestCase
                 ->assertDontSee('data-buy="merch"', false)
                 ->assertDontSee('Signature Merch')
                 ->assertDontSee('Nuevas colecciones en camino')
-                ->assertSee('Compra aún no disponible. Envío e impuestos por confirmar.');
+                ->assertSee('Envío según tarifa de Yoycol para tu destino, calculado antes de pagar.');
 
             $html = $response->getContent();
             $this->assertSame(8, substr_count($html, 'data-official-product='));
