@@ -37,6 +37,7 @@
               <span class="merch-info">
                 <span class="merch-piece-name" id="piece-{{ $piece['code'] }}">{{ $piece['name'] }}</span>
                 <span class="merch-piece-detail collection-price">US${{ $piece['price'] }} USD</span>
+                @include('partials.official-merch-sizes', ['piece' => $piece, 'detailClass' => 'merch-piece-detail'])
                 <span class="merch-piece-detail">Próximamente</span>
               </span>
             </a>

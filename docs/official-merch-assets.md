@@ -14,10 +14,25 @@ Source: `Reny-assets-originales-tienda-2026-12-02.zip`, delivered in Slack threa
 | GORRA-DRAGON-GRIS | `gorra-dragon-gris` | `d4871c1f9312be51d2f4ebc9472f3797030ea69d99033d66ba80dbb0f9e5e4ea` |
 | H07 | `hoodie-reliquia` | `295f58ea83ed7db3f7942f56294b3f0fd76fc96e9d4eb33bb7864774c3e8effb` |
 
-The existing five Dragon Wing photographs, USD 179 price and US3–US13 size selection are retained from #296. These additions are presented in `/newlanding`, with prices and enlargement links. They do not publish catalog records, enable checkout, assert stock, introduce garment sizes or place supplier orders. Purchase activation remains tracked in #291/#292.
+The existing five Dragon Wing photographs, USD 179 price and US3–US13 size selection are retained from #296. These additions are presented in `/newlanding`, with prices and enlargement links. They do not publish catalog records, enable checkout, assert stock or place supplier orders. The approved garment sizes were added later as documented below. Purchase activation remains tracked in #291/#292.
 
 ## Wings catalog cover approved December 2, 2026
 
 Reny approved `Reny-Wings-catalogo-v1.png` in Slack thread `1796227481.104919` ("bomb súbelo"). This generated catalog mockup presents the pair on an ivory background to match the collection. Source SHA-256: `c8aa66a6b94581886b90a03c23ff50a51031b0d2e0b234a9ec8d3a3f88e670c0`.
 
 The Dragon Wing grid card and its no-JavaScript image link use `dragon-wing/catalog-768.webp` (768 × 512, 35,324 bytes) and `dragon-wing/catalog-1536.webp` (1536 × 1024, 121,434 bytes). Exported with cwebp quality 90, method 6, preserving the full approved composition. The five supplied product photos remain in the details gallery, alongside the USD 179 price and existing size controls.
+
+## Yoycol bases and sizes approved December 4, 2026
+
+Reny replied “Yes” to the proposed bases in Slack thread `1796227481.104919`, after the orange lining of the Ceniza base was explicitly disclosed. These are approved blank products for the seven designs, not an identification inferred from the mockups. Public product pages were rechecked on December 4.
+
+| Designs | Approved base | Published sizes |
+| --- | --- | --- |
+| V3-T07, V3-T02, T02 | [Oversize crewneck T-shirt, 230 gsm cotton](https://www.yoycol.com/product_detail/3MTXZB23) | S, M, L, XL, 2XL, 3XL, 4XL, 5XL |
+| V3-H07, H07 | [Pullover hoodie, 310 gsm cotton](https://www.yoycol.com/product_detail/3MHZDM16) | XS, S, M, L, XL, 2XL, 3XL, 4XL, 5XL, 6XL |
+| V3-J09 | [Bomber jacket without sleeve pocket](https://www.yoycol.com/product_detail/3MJKJM03) | XS, S, M, L, XL, 2XL, 3XL, 4XL, 5XL |
+| GORRA-DRAGON-GRIS | [Baseball cap](https://www.yoycol.com/product_detail/3AMSYS15) | M |
+
+`config/official_merch.php` maps every design to its approved `yoycol_base_code` and shares the base's exact size list across `/store`, `/merch` and `/newlanding`. The jacket displays “Forro interior naranja” because its mockup has a different lining. The cap is labeled M, without claiming a universal fit or unverified measurements. Sizes are informational while purchasing is unavailable. Dragon Wing's existing images, price and size controls remain unchanged.
+
+Base codes identify blank products. They must not be used as `template_id`, `designCode`, `variantId` or `skuCode` for checkout or fulfillment. The approved artwork still needs to be applied to custom Yoycol templates and their real variant IDs imported through `YoycolCatalog`. Do not infer printable areas or change the approved artwork to match a blank. Shipping destinations/rates and PayPal payment verification remain outstanding in #291/#292.
