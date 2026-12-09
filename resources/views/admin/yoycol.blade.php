@@ -14,6 +14,15 @@
                 @csrf @method('PATCH')
                 @if ($product->image_url)<img class="yoycol-admin-image" src="{{ $product->image_url }}" alt="{{ $product->title }}">@endif
                 <p>{{ $product->published ? 'Publicado' : 'Borrador' }} · {{ count($product->variants) }} variantes · Diseño {{ $product->design_code }}</p>
+                <label>Pieza de la colección oficial
+                    <select name="official_code">
+                        <option value="">Sin vincular</option>
+                        @foreach (app(\App\Services\Commerce\OfficialMerch::class)->pieces() as $piece)
+                            <option value="{{ $piece['code'] }}" @selected($product->official_code === $piece['code'])>{{ $piece['code'] }} · {{ $piece['name'] }} · US${{ $piece['price'] }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <p>Vincula únicamente el diseño personalizado y sus tallas correspondientes. Se usarán el nombre y precio aprobados de la colección.</p>
                 <label>Nombre<input name="title" value="{{ $product->title }}" maxlength="160" required></label>
                 <label>Descripción<textarea name="description" maxlength="3000">{{ $product->description }}</textarea></label>
                 <p>Costo base: @if (count($product->variants))${{ number_format(collect($product->variants)->min('cost_cents') / 100, 2) }}–${{ number_format(collect($product->variants)->max('cost_cents') / 100, 2) }} USD @else No disponible @endif · Envío aparte</p>

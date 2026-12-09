@@ -346,6 +346,91 @@ class YoycolCommerceTest extends TestCase
         Http::assertNotSent(fn ($r) => str_contains($r->url(), 'yoycol.com'));
     }
 
+    public function test_official_cards_link_to_the_matching_published_checkout_at_the_approved_price(): void
+    {
+        $product = $this->product(['official_code' => 'V3-T07', 'price_cents' => 4000]);
+        foreach (['/store', '/merch', '/newlanding'] as $path) {
+            $this->get($path)->assertOk()->assertSee('aria-label="Comprar Camiseta Marfil vivo"', false)
+                ->assertSee(route('store.checkout', $product->productKey()), false)
+                ->assertDontSee('CHOOSE SIZE');
+        }
+        foreach ([['published' => false], ['price_cents' => 4100], ['synced_at' => now()->subDays(2)], ['official_code' => 'UNKNOWN']] as $change) {
+            $product->update(['published' => true, 'price_cents' => 4000, 'synced_at' => now(), 'official_code' => 'V3-T07', ...$change]);
+            $this->get('/store')->assertOk()->assertDontSee('aria-label="Comprar Camiseta Marfil vivo"', false);
+            $this->get(route('store.checkout', $product->productKey()))->assertNotFound();
+        }
+        $product->update(['official_code' => 'V3-T07']);
+        config(['yoycol.enabled' => false]);
+        $this->get('/newlanding')->assertOk()->assertDontSee('aria-label="Comprar Camiseta Marfil vivo"', false);
+    }
+
+    public function test_admin_links_official_designs_once_and_uses_approved_retail_prices(): void
+    {
+        $product = $this->product(['published' => false]);
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_ADMIN]))->withSession(['admin_authenticated_at' => now()->timestamp]);
+        $this->patch(route('admin.yoycol.update', $product), [
+            'title' => 'Imported name', 'official_code' => 'V3-T07', 'price' => '1.00', 'published' => 1,
+        ])->assertSessionHasNoErrors();
+        $this->assertSame(4000, $product->fresh()->price_cents);
+        $this->assertSame('Camiseta Marfil vivo', $product->fresh()->title);
+        $other = $this->product(['template_id' => '2']);
+        $this->patch(route('admin.yoycol.update', $other), [
+            'title' => 'Other', 'official_code' => 'V3-T07',
+        ])->assertSessionHasErrors('official_code');
+        $this->patch(route('admin.yoycol.update', $other), [
+            'title' => 'Other', 'official_code' => 'INVALID',
+        ])->assertSessionHasErrors('official_code');
+        $this->fakeCatalog();
+        app(YoycolCatalog::class)->sync();
+        $this->assertSame('V3-T07', $product->fresh()->official_code);
+        $this->assertSame(4000, $product->fresh()->price_cents);
+    }
+
+    public function test_remapping_a_design_requires_a_new_quote_even_at_the_same_price(): void
+    {
+        $this->fakeProviders();
+        $product = $this->product(['official_code' => 'V3-T07', 'price_cents' => 4000]);
+        $quote = $this->quote($product);
+        $product->update(['official_code' => 'V3-T02']);
+        $this->postJson('/checkout/paypal/orders', [
+            ...$this->checkoutPayload($product), 'yoycol_quote_id' => $quote,
+        ])->assertUnprocessable();
+        $this->assertDatabaseCount('orders', 0);
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), 'paypal.test'));
+    }
+
+    public function test_global_destinations_use_their_published_zone_and_current_sku_rates(): void
+    {
+        $product = $this->product();
+        $rates = ['A area' => 8, 'B area' => 12, 'C area' => 16, 'US' => 5, 'GB/DE/FR' => 6, 'Canada' => 7, 'Australia' => 9, 'China' => 2];
+        Http::fake(['www.yoycol.com/*' => $this->ok(collect($rates)->map(fn ($price, $region) => [
+            'regionName' => $region, 'levels' => [['levelCode' => 'standard', 'levelName' => 'Standard', 'firstPrice' => $price, 'additionalPrice' => 3.25]],
+        ])->values()->all())]);
+        // Each destination is explicitly mapped. Unknown destinations never inherit a fallback rate.
+        foreach (['JP' => 'A area', 'PA' => 'A area', 'MX' => 'B area', 'NZ' => 'B area', 'BR' => 'C area', 'IE' => 'C area', 'US' => 'US', 'GB' => 'GB/DE/FR', 'CA' => 'Canada', 'AU' => 'Australia', 'CN' => 'China'] as $country => $region) {
+            $data = $this->addressPayload();
+            $data['address']['country'] = $country;
+            $data['quantity'] = 2;
+            $shipping = $rates[$region] * 100 + 325;
+            $this->postJson(route('yoycol.quote', $product), $data)->assertOk()
+                ->assertJsonPath('shipping_cents', $shipping)->assertJsonPath('amount_cents', 12000 + $shipping);
+        }
+        $this->assertCount(148, config('yoycol.countries'));
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'sku_code=SKU-SHOE-40'));
+        $this->assertDatabaseCount('orders', 0);
+    }
+
+    public function test_a_listed_global_destination_without_a_provider_rate_cannot_pay(): void
+    {
+        $product = $this->product();
+        Http::fake(['www.yoycol.com/*' => $this->ok([])]);
+        $data = $this->addressPayload();
+        $data['address']['country'] = 'NZ';
+        $this->postJson(route('yoycol.quote', $product), $data)->assertUnprocessable()->assertJsonValidationErrors('shipping');
+        $this->assertDatabaseCount('yoycol_quotes', 0);
+        $this->assertDatabaseCount('orders', 0);
+    }
+
     private function product(array $attributes = []): YoycolProduct
     {
         return YoycolProduct::create([...[

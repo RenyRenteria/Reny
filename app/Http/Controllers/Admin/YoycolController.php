@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\YoycolFulfillment;
 use App\Models\YoycolProduct;
+use App\Services\Commerce\OfficialMerch;
 use App\Services\Yoycol\YoycolCatalog;
 use App\Services\Yoycol\YoycolFulfillmentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -31,17 +33,25 @@ class YoycolController extends Controller
 
     public function update(Request $request, YoycolProduct $product): RedirectResponse
     {
+        $pieces = app(OfficialMerch::class)->pieces();
         $data = $request->validate([
+            'official_code' => ['nullable', Rule::in($pieces->keys()->all()), Rule::unique('yoycol_products', 'official_code')->ignore($product->id)],
             'title' => ['required', 'string', 'max:160'],
             'description' => ['nullable', 'string', 'max:3000'],
             'price' => ['nullable', 'decimal:0,2', 'numeric', 'min:0.01', 'max:10000'],
             'published' => ['sometimes', 'boolean'],
         ]);
         $price = isset($data['price']) ? (int) round($data['price'] * 100) : null;
+        $code = $data['official_code'] ?? null;
+        if ($code) {
+            $price = $pieces[$code]['price'] * 100;
+            $data['title'] = $pieces[$code]['name'];
+        }
         if ($request->boolean('published') && (! $price || ! count($product->variants) || ! $product->synced_at?->gt(now()->subDay()))) {
             throw ValidationException::withMessages(['published' => 'Define el precio y sincroniza las variantes antes de publicar.']);
         }
         $product->update([
+            'official_code' => $code,
             'title' => $data['title'], 'description' => $data['description'] ?? null,
             'price_cents' => $price, 'published' => $request->boolean('published'),
         ]);

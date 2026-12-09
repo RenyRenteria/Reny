@@ -63,6 +63,7 @@ class YoycolCheckout
             'expires_at' => now()->addMinutes(config('yoycol.quote_minutes')),
             'snapshot' => [
                 'address' => $data['address'], 'variant' => $variant, 'design_code' => $product->design_code,
+                'official_code' => $product->official_code,
                 'quantity' => $data['quantity'], 'unit_price_cents' => $product->price_cents,
                 'subtotal_cents' => $subtotal, 'shipping' => $selected,
             ],
@@ -92,6 +93,7 @@ class YoycolCheckout
         $snapshot = $quote->snapshot;
         $variant = collect($product->variants)->firstWhere('id', $snapshot['variant']['id']);
         if (! $variant || $variant['sku'] !== $snapshot['variant']['sku'] || $product->design_code !== $snapshot['design_code']
+            || $product->official_code !== ($snapshot['official_code'] ?? null)
             || $product->price_cents !== $snapshot['unit_price_cents']) {
             throw ValidationException::withMessages(['shipping' => 'This product changed. Please calculate shipping again.']);
         }

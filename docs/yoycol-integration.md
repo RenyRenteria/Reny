@@ -28,7 +28,7 @@ SSH is not required to develop or test the integration. Production deployment an
 - Products disappear from sale if unpublished, removed upstream, unpriced, variantless, or not refreshed within 24 hours. A failed import does not mass-unpublish products.
 - Checkout accepts one product/variant per order, with quantity 1–10. Mixed bags and local bank-reference checkout are rejected for these products.
 - Quotes use `firstPrice + additionalPrice × (quantity - 1)` for the selected SKU and country region. Null/unavailable rates are rejected. Quotes expire after 15 minutes, bind to the browser session and are consumed atomically once. A product/price/design change requires a new quote.
-- `config/yoycol.php` lists 17 supported destinations, including Panama, with explicit region mappings verified against Yoycol's published shipping zones. Never infer region membership from internal region-code names: Panama is in **A area**, Mexico in **B area**. Add destinations only after verifying their mapping.
+- `config/yoycol.php` lists 148 countries/territories, including Panama, with explicit region mappings checked against Yoycol's published shipping zones on December 9, 2026. Availability still depends on a returned rate for the selected SKU. Never infer region membership from internal region-code names: Panama is in **A area**, Mexico in **B area**. Add destinations only after verifying their mapping.
 - The API returns region rates, not postal-code-specific landed costs. The customer sees a fixed merchandise + shipping total; this implementation does not add an automatic sales-tax engine. Any provider surcharge or provider tax difference requires merchant review before supplier payment and must not trigger another customer charge. Checkout discloses that recipient import duties/taxes are separate. Review store pricing and destination coverage before publication.
 - Shipping estimates are transit estimates and exclude manufacturing time. No production or delivery SLA is guaranteed by the application.
 
@@ -62,3 +62,15 @@ To pause new sales and API processing, set `YOYCOL_ENABLED=false` and rebuild th
 - [Auto-Pay limitations](https://www.yoycol.com/helpcenter/10/275/Why-my-Auto-Pay-isn%27t-working)
 - [Shipping zones](https://www.yoycol.com/helpcenter/4/228) and [shipping calculation](https://www.yoycol.com/shipping)
 - [PayPal fixed shipping address](https://developer.paypal.com/serversdk/php/models/enumerations/experience-context-shipping-preference)
+
+## Official collection checkout (December 9, 2026)
+
+Reny approved worldwide sales with shipping added according to Yoycol's rates. The seven apparel/accessory base products, sizes and USD retail prices were already approved; Wings remains USD 179. This does not mean free shipping or a single flat worldwide rate.
+
+In CMS → Store → Yoycol, sync the actual custom product templates, then select the corresponding **Pieza de la colección oficial** on each design. Verify artwork and variants against the approved piece. The eight presentation codes are not provider template IDs or fulfillment SKUs. Do not infer a match from similar names or base products. Each official code can belong to only one template; imports preserve the selection. The approved title and retail price are applied when saving a linked piece.
+
+Once a linked product is published, fresh and priced correctly, its existing collection card shows **Comprar** on `/store`, `/merch` and `/newlanding`. The homepage inherits the same partial when PR #304 is deployed. The link opens the existing size/address checkout. Mapped products are not duplicated in the secondary catalog. Unlinked, unpublished, stale or mispriced products remain unavailable, including direct checkout requests. Reassigning the official code invalidates existing quotes.
+
+Shipping is calculated server-side with Yoycol's current SKU quote: first-item rate plus the additional-item rate multiplied by the remaining quantity. The buyer selects among available services, sees merchandise/shipping/total before PayPal, and gets no quote if that destination has no rate. The same total and address go to PayPal. Import taxes remain disclosed separately. Regional rates do not guarantee postal-code-specific surcharges.
+
+This change does not populate production with test mappings, configure credentials, enable the integration, deploy, or validate a real payment. PR #291 / issue #292 still track payment recovery and real-provider activation. The December 9 local UAT used eight deliberately marked local fixtures and simulated Yoycol/PayPal responses, with unexpected outbound requests blocked.

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Commerce\OfficialMerch;
 use Illuminate\Database\Eloquent\Model;
 
 class YoycolProduct extends Model
@@ -20,6 +21,13 @@ class YoycolProduct extends Model
 
     public function purchasable(): bool
     {
+        if ($this->official_code) {
+            $piece = app(OfficialMerch::class)->pieces()->get($this->official_code);
+            if (! $piece || $this->price_cents !== $piece['price'] * 100) {
+                return false;
+            }
+        }
+
         return config('yoycol.enabled') && $this->published && $this->price_cents > 0
             && filled($this->design_code) && count($this->variants ?? []) > 0
             && $this->synced_at?->gt(now()->subDay());

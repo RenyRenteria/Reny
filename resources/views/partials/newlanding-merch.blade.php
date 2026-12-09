@@ -1,5 +1,5 @@
 @php
-    // Approved presentation only; supplier variants and checkout remain separate.
+    $checkoutLinks = app(\App\Services\Commerce\OfficialMerch::class)->checkoutLinks();
     $dragonPhotos = [
         ['file' => 'pair-front', 'label' => 'Par, vista frontal'],
         ['file' => 'left-side', 'label' => 'Lateral izquierdo'],
@@ -38,9 +38,12 @@
                 <span class="merch-piece-name" id="piece-{{ $piece['code'] }}">{{ $piece['name'] }}</span>
                 <span class="merch-piece-detail collection-price">US${{ $piece['price'] }} USD</span>
                 @include('partials.official-merch-sizes', ['piece' => $piece, 'detailClass' => 'merch-piece-detail'])
-                <span class="merch-piece-detail">Próximamente</span>
+                @unless ($checkoutLinks->has($piece['code']))<span class="merch-piece-detail">Próximamente</span>@endunless
               </span>
             </a>
+            @if ($checkoutLinks->has($piece['code']))
+              <a class="merch-buy" href="{{ $checkoutLinks[$piece['code']] }}" aria-label="Comprar {{ $piece['name'] }}">Comprar <span aria-hidden="true">↗</span></a>
+            @endif
           </article>
         </li>
       @endforeach
@@ -58,13 +61,16 @@
             <span class="merch-info">
               <span class="merch-piece-name" id="piece-dragon-wing">Dragon Wing Sneaker</span>
               <span class="merch-piece-detail collection-price">US${{ $dragonWing['price'] }} USD</span>
-              <span class="merch-piece-detail">Próximamente</span>
+              @unless ($checkoutLinks->has('DRAGON-WING'))<span class="merch-piece-detail">Próximamente</span>@endunless
             </span>
           </a>
+          @if ($checkoutLinks->has('DRAGON-WING'))
+            <a class="merch-buy" href="{{ $checkoutLinks['DRAGON-WING'] }}" aria-label="Comprar Dragon Wing Sneaker">Comprar <span aria-hidden="true">↗</span></a>
+          @endif
         </article>
       </li>
     </ol>
-    <p class="collection-note">Compra aún no disponible. Envío e impuestos por confirmar.</p>
+    <p class="collection-note">Envío según tarifa de Yoycol para tu destino, calculado antes de pagar. Impuestos de importación aparte, si aplican.</p>
     <footer class="merch-footer">
       <p>Un poco de Reny.<br><span>Mucho de ti.</span></p>
       <a class="primary merch-shop-all" href="{{ route('store') }}">Ver toda la tienda <span aria-hidden="true">↗</span></a>
@@ -99,7 +105,7 @@
         <h3 id="dragon-title">Dragon Wing Sneaker</h3>
         <p class="dragon-tagline">Un poco de Reny. Mucho de ti.</p>
         <p class="dragon-price">US${{ $dragonWing['price'] }} <span>USD</span></p>
-        <p class="dragon-muted">Precio del producto. Envío e impuestos por confirmar.</p>
+        <p class="dragon-muted">Precio del producto. Envío según tarifa de Yoycol para tu destino, calculado antes de pagar.</p>
         <fieldset class="dragon-sizes" aria-describedby="dragon-availability">
           <legend>Talla US <span>US3–US13</span></legend>
           <div>
@@ -109,8 +115,13 @@
           </div>
         </fieldset>
         <p class="dragon-choice" role="status" aria-live="polite"></p>
-        <button class="primary dragon-buy" type="button" disabled aria-describedby="dragon-availability">Próximamente</button>
-        <p class="dragon-muted" id="dragon-availability">Compra aún no disponible. Elegir talla no reserva un par.</p>
+        @if ($checkoutLinks->has('DRAGON-WING'))
+          <a class="primary dragon-buy" href="{{ $checkoutLinks['DRAGON-WING'] }}">Comprar <span aria-hidden="true">↗</span></a>
+          <p class="dragon-muted" id="dragon-availability">Confirma tu talla y dirección en el siguiente paso.</p>
+        @else
+          <button class="primary dragon-buy" type="button" disabled aria-describedby="dragon-availability">Próximamente</button>
+          <p class="dragon-muted" id="dragon-availability">Compra aún no disponible. Elegir talla no reserva un par.</p>
+        @endif
       </div>
     </article>
 </dialog>

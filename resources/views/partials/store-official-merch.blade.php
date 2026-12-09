@@ -1,4 +1,5 @@
 @php
+    $checkoutLinks = app(\App\Services\Commerce\OfficialMerch::class)->checkoutLinks();
     $officialPieces = collect(config('official_merch.products'))->map(fn (array $piece): array => [
         ...$piece,
         'path' => '/newlanding-assets/merch/official/'.$piece['image'],
@@ -33,12 +34,16 @@
                     <h3>{{ $piece['name'] }}</h3>
                     <p class="store-collection-price">US${{ $piece['price'] }} <span>USD</span></p>
                     @include('partials.official-merch-sizes', ['piece' => $piece, 'detailClass' => 'store-collection-sizes'])
-                    <p class="store-collection-availability">Próximamente</p>
+                    @if ($checkoutLinks->has($piece['code']))
+                        <a class="store-collection-buy" href="{{ $checkoutLinks[$piece['code']] }}" aria-label="Comprar {{ $piece['name'] }}">Comprar <span aria-hidden="true">↗</span></a>
+                    @else
+                        <p class="store-collection-availability">Próximamente</p>
+                    @endif
                 </article>
             </li>
         @endforeach
     </ol>
-    <p class="store-collection-note">Compra aún no disponible. Envío e impuestos por confirmar.</p>
+    <p class="store-collection-note">Envío según tarifa de Yoycol para tu destino, calculado antes de pagar. Impuestos de importación aparte, si aplican.</p>
 </section>
 
 <dialog class="store-merch-dialog" aria-labelledby="store-merch-dialog-title">

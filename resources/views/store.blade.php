@@ -91,7 +91,7 @@
         $cmsProductSlots = $cmsProductSlots->where('kind', 'merch');
     }
     if (! $isShowsPage && config('yoycol.enabled')) {
-        $cmsProductSlots = $cmsProductSlots->concat(\App\Models\YoycolProduct::where('published', true)->get()
+        $cmsProductSlots = $cmsProductSlots->concat(\App\Models\YoycolProduct::where('published', true)->whereNull('official_code')->get()
             ->filter(fn ($product) => $product->purchasable())->map(fn ($product) => [
                 'key' => $product->productKey(), 'product_key' => $product->productKey(),
                 'kind' => 'merch', 'title' => $product->title, 'eyebrow' => 'Made to order',
