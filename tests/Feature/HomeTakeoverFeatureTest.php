@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\EditorialStatus;
 use App\Models\SitePageSetting;
 use App\Models\User;
+use App\Services\PublicCmsContentService;
 use App\Services\StorefrontSettingsService;
 use App\Services\TakeoverPresaleSeeder;
 use Illuminate\Database\Migrations\Migration;
@@ -28,7 +29,7 @@ class HomeTakeoverFeatureTest extends TestCase
         $eventBefore = $event->fresh()->getAttributes();
 
         // Warm the old homepage payload before the selection changes.
-        $this->get('/')->assertOk()->assertDontSee('Reny Renteria Takeover');
+        $this->getJson(route('public-content.payload', 'home'))->assertOk()->assertDontSee('Reny Renteria Takeover');
         $this->migration()->up();
 
         $this->assertSame($eventBefore, $event->fresh()->getAttributes());
@@ -74,7 +75,7 @@ class HomeTakeoverFeatureTest extends TestCase
             $this->assertSame($payload['slots'][$slot], $published->payload['slots'][$slot]);
         }
         $this->assertSame($payload['royal_pass'], $published->payload['royal_pass']);
-        $this->get('/')->assertOk()->assertSee('$25')->assertSee(TakeoverPresaleSeeder::POSTER)
+        $this->get('/shows')->assertOk()->assertSee('$25')->assertSee(TakeoverPresaleSeeder::POSTER)
             ->assertDontSee('old-poster.png')->assertDontSee('data-free-event-rsvp="', false);
     }
 
@@ -85,11 +86,12 @@ class HomeTakeoverFeatureTest extends TestCase
         $this->assertHomeFeaturesTakeover();
 
         $event->update(['status' => EditorialStatus::Draft]);
-        $this->get('/')->assertOk()->assertDontSee('Reny Renteria Takeover');
+        $this->getJson(route('public-content.payload', 'home'))->assertOk()->assertDontSee('Reny Renteria Takeover');
 
         $event->update(['status' => EditorialStatus::Published]);
         $this->travelTo(now()->setDate(2027, 10, 3));
-        $this->get('/')->assertOk()->assertDontSee('class="home-show-card"', false);
+        $this->view('home', ['publicCms' => app(PublicCmsContentService::class)->home(null)])
+            ->assertDontSee('Reny Renteria Takeover');
     }
 
     public function test_migration_does_not_recreate_a_removed_event(): void
@@ -102,23 +104,15 @@ class HomeTakeoverFeatureTest extends TestCase
 
     private function assertHomeFeaturesTakeover(): void
     {
-        $html = $this->get('/')->assertOk()
+        $this->getJson(route('public-content.payload', 'home'))
+            ->assertOk()
+            ->assertJsonPath('events.0.title', 'Reny Renteria Takeover')
+            ->assertJsonPath('events.0.product_key', TakeoverPresaleSeeder::KEY)
+            ->assertJsonPath('events.0.price_label', '$20');
+        $this->get('/shows')->assertOk()
             ->assertSee('Reny Renteria Takeover')
-            ->assertSee('Presale [Limited]')
-            ->assertSee('Rock &amp; Folk Pty', false)
-            ->assertSee('02/ oct. - 8:30 p. m.')
-            ->assertSee('Puertas 7:30 PM · Show 8:30 PM')
-            ->assertSee('$20')
-            ->assertSee(TakeoverPresaleSeeder::POSTER)
-            ->assertSee('data-countdown-at="2027-10-02T20:30:00-05:00"', false)
-            ->assertSee('data-buy="'.TakeoverPresaleSeeder::KEY.'"', false)
-            ->assertSee('data-buy-url="'.route('store.checkout', ['product' => TakeoverPresaleSeeder::KEY]).'"', false)
-            ->assertDontSee('data-free-event-rsvp="', false)
-            ->assertDontSee('Festival de la Rosa Dorada')
-            ->assertDontSee('400 tickets')
-            ->getContent();
+            ->assertSee('data-buy="'.TakeoverPresaleSeeder::KEY.'"', false);
 
-        $this->assertSame(1, substr_count($html, 'class="home-show-card"'));
     }
 
     private function migration(): Migration

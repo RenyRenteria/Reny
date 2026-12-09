@@ -23,7 +23,7 @@ class RoyalPassAccessMatrixTest extends TestCase
 
     public function test_shared_royal_pass_banner_follows_the_three_account_states_on_every_primary_tab(): void
     {
-        $paths = ['/', '/community', '/videos', '/music', '/shows', '/store'];
+        $paths = ['/community', '/videos', '/music', '/shows', '/store'];
 
         foreach ($paths as $path) {
             $response = $this->get($path)->assertOk();
@@ -98,6 +98,6 @@ class RoyalPassAccessMatrixTest extends TestCase
 
         $this->get('/')
             ->assertOk()
-            ->assertSee('newlanding-assets/royal/reny-recording.webp', false);
+            ->assertSee('newlanding-assets/royal/reny-royal-editorial.webp', false);
     }
 }

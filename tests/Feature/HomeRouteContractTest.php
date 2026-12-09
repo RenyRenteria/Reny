@@ -15,14 +15,14 @@ class HomeRouteContractTest extends TestCase
             ->assertOk()
             ->assertSee('data-analytics-screen="home"', false)
             ->assertSee('Reny Renteria', false)
-            ->assertSee('Official music video')
-            ->assertSee('data-home-video="UWDLtZCoTag"', false)
+            ->assertSee('Más Reny.')
+            ->assertSee('Descubrir Royal Pass')
             ->assertDontSee('<iframe', false)
             ->assertSee('Royal Pass')
             ->assertSee(route('shows'), false)
             ->assertDontSee('Latest Singles')
             ->assertDontSee('home-singles', false)
-            ->assertSee('data-buy="royal"', false);
+            ->assertSee('href="'.route('royals').'"', false);
     }
 
     public function test_home_browser_title_is_reny_renteria_even_when_app_name_is_stale(): void

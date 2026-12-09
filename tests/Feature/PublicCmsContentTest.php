@@ -97,7 +97,7 @@ class PublicCmsContentTest extends TestCase
             ],
         ]);
 
-        $this->get('/')->assertOk()->assertSee('CMS Album')->assertDontSee('CMS Lead Single');
+        $this->getJson(route('public-content.payload', 'home'))->assertOk()->assertJsonPath('album.title', 'CMS Album');
         $this->get('/music')->assertOk()->assertSee('CMS Album')->assertSee('CMS Lead Single');
         $this->get('/videos')->assertOk()->assertSee('CMS Video Premiere');
         $this->get('/photos')

@@ -29,12 +29,9 @@ class PublicContentController extends Controller
         'vlogs',
     ];
 
-    public function home(Request $request, PublicCmsContentService $cms, TicketCodeService $ticketCodes): View
+    public function home(): View
     {
-        return view('home', [
-            'publicCms' => $cms->home($request->user()),
-            'rsvpTickets' => $this->rsvpTickets($request, $ticketCodes),
-        ]);
+        return view('newlanding');
     }
 
     public function videos(Request $request, PublicCmsContentService $cms): View

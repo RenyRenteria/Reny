@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 test('Royal Pass leads the page and navigation and merch still work without the concert timer', async ({ page }) => {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.goto('/newlanding');
+    await page.goto('/');
     const hero = page.locator('main > section').first();
     await expect(hero).toHaveAttribute('id', 'royal-pass');
     await expect(page.locator('h1')).toHaveCount(1);
@@ -56,7 +56,7 @@ test('Royal Pass and collection links work without JavaScript', async ({ browser
     const context = await browser.newContext({ javaScriptEnabled: false, viewport: testInfo.project.use.viewport });
     const page = await context.newPage();
     try {
-        await page.goto(`${baseURL}/newlanding`);
+        await page.goto(`${baseURL}/`);
         await expect(page.locator('h1')).toBeVisible();
         await page.locator('.collection-cta').click();
         await expect(page).toHaveURL(/#coleccion$/);

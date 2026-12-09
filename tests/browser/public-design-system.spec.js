@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-const paths = ['/', '/store', '/shows', '/royals', '/music', '/music/albums', '/music/singles', '/music/playlists', '/videos', '/photos', '/merch', '/bio', '/contacto', '/login', '/register', '/forgot-password', '/store/checkout/royal'];
+const paths = ['/store', '/shows', '/royals', '/music', '/music/albums', '/music/singles', '/music/playlists', '/videos', '/photos', '/merch', '/bio', '/contacto', '/login', '/register', '/forgot-password', '/store/checkout/royal'];
 
 test.beforeEach(async ({ page }) => {
     // Test this application's UI without depending on third-party video embeds.
@@ -26,16 +26,6 @@ for (const path of paths) {
         await testInfo.attach('layout.json', { body: JSON.stringify(report, null, 2), contentType: 'application/json' });
         expect.soft(report.scrollWidth).toBeLessThanOrEqual(report.width + 1);
         expect.soft(errors).toEqual([]);
-        if (path === '/') {
-            await expect(page.locator('main h1')).toHaveCount(1);
-            await expect(page.locator('main h1')).toBeVisible();
-            const order = await page.locator('.home-stack > section').evaluateAll((sections) => sections.map((section) => ({
-                className: section.className,
-                top: section.getBoundingClientRect().top,
-            })));
-            expect(order.map((section) => section.top)).toEqual(order.map((section) => section.top).sort((a, b) => a - b));
-            expect(order.at(-1).className).toContain('site-royal-close');
-        }
         if ([390, 1440].includes(page.viewportSize().width)) {
             await page.evaluate(async () => {
                 for (let y = 0; y < document.body.scrollHeight; y += innerHeight) {
