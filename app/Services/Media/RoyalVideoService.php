@@ -13,6 +13,8 @@ class RoyalVideoService
 {
     public const PREVIEW_SECONDS = 15;
 
+    private const PREVIEW_VERSION = '720p-v2';
+
     public function protect(MediaAsset $video): void
     {
         if ($video->type !== MediaAssetType::Video || ! $video->path) {
@@ -61,14 +63,33 @@ class RoyalVideoService
     public function previewPath(MediaAsset $video): string
     {
         $disk = Storage::disk(config('media.private_disk', 'local'));
-        $key = hash('sha256', $video->id.'|'.$video->path.'|'.$video->checksum);
-        $relative = 'royal-previews/'.$key.'.mp4';
-        $path = $disk->path($relative);
-        if ($disk->exists($relative)) {
-            return $path;
+        $relative = $this->previewRelativePath($video);
+        if (! $disk->exists($relative)) {
+            throw new RuntimeException('Royal video preview is still being prepared.');
         }
 
-        return Cache::lock('royal-preview:'.$key, 150)->block(5, function () use ($video, $disk, $relative, $path): string {
+        return $disk->path($relative);
+    }
+
+    public function hasPreview(MediaAsset $video): bool
+    {
+        return Storage::disk(config('media.private_disk', 'local'))->exists($this->previewRelativePath($video));
+    }
+
+    private function previewRelativePath(MediaAsset $video): string
+    {
+        $key = hash('sha256', self::PREVIEW_VERSION.'|'.$video->id.'|'.$video->disk.'|'.$video->path.'|'.$video->checksum);
+
+        return 'royal-previews/'.$key.'.mp4';
+    }
+
+    public function preparePreview(MediaAsset $video): string
+    {
+        $disk = Storage::disk(config('media.private_disk', 'local'));
+        $relative = $this->previewRelativePath($video);
+        $path = $disk->path($relative);
+
+        return Cache::lock('royal-preview:'.basename($relative), 80)->block(5, function () use ($video, $disk, $relative, $path): string {
             if ($disk->exists($relative)) {
                 return $path;
             }
@@ -82,11 +103,13 @@ class RoyalVideoService
                     '-i', Storage::disk($video->disk)->path($video->path),
                     '-t', (string) self::PREVIEW_SECONDS,
                     '-map', '0:v:0', '-map', '0:a:0?',
-                    '-vf', "scale='min(1280,iw)':-2", '-c:v', 'libx264',
-                    '-preset', 'veryfast', '-crf', '25', '-pix_fmt', 'yuv420p',
-                    '-c:a', 'aac', '-movflags', '+faststart', $temporary,
+                    '-vf', "scale=w='min(720,iw)':h='min(720,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2,fps=30",
+                    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '28',
+                    '-maxrate', '1200k', '-bufsize', '2400k', '-pix_fmt', 'yuv420p',
+                    '-c:a', 'aac', '-b:a', '96k', '-ac', '2', '-map_metadata', '-1',
+                    '-movflags', '+faststart', $temporary,
                 ]);
-                $process->setTimeout(120);
+                $process->setTimeout(60);
                 $process->mustRun();
                 if (! rename($temporary, $path)) {
                     throw new RuntimeException('Cannot save Royal video preview.');

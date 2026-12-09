@@ -55,3 +55,16 @@ test('expired pass gets the same limited preview as a guest', async ({ page }) =
     await expect(video).toHaveAttribute('data-preview', 'true');
     await expect(page.locator('dialog[open] .royal-unlock-link')).toBeVisible();
 });
+
+test('gallery loads only the chosen preview on intent and releases it on close', async ({ page }) => {
+    await page.goto('/royals');
+    const videos = page.locator('[data-royal-video]');
+    expect(await videos.evaluateAll((nodes) => nodes.every((node) => !node.hasAttribute('src')))).toBe(true);
+    await page.locator('[data-royal-video-open]').first().hover();
+    await expect.poll(() => videos.first().evaluate((node) => node.readyState)).toBeGreaterThanOrEqual(2);
+    expect(await videos.nth(1).getAttribute('src')).toBeNull();
+    await page.locator('[data-royal-video-open]').first().click();
+    await expect(page.locator('dialog[open]')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(videos.first()).not.toHaveAttribute('src', /.+/);
+});

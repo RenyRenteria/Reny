@@ -111,3 +111,4 @@ Artisan::command('admin:provision
 
 Schedule::command('yoycol:sync')->everyMinute()->withoutOverlapping(30);
 Schedule::command('yoycol:sync --catalog')->hourly()->withoutOverlapping(60);
+Schedule::command('royal:prepare-previews')->everyFiveMinutes()->withoutOverlapping(60)->runInBackground();

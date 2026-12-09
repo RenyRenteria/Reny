@@ -31,7 +31,7 @@ class RoyalVideoController extends Controller
                 : $videos->previewPath($video);
         } catch (Throwable $exception) {
             report($exception);
-            abort(503, 'El adelanto no está disponible en este momento. Intenta de nuevo.');
+            abort(503, 'El adelanto se está preparando. Intenta de nuevo en un momento.', ['Retry-After' => '5', 'Cache-Control' => 'no-store']);
         }
 
         return response()->file($path, [

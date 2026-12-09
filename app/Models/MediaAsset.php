@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\MediaAssetType;
 use App\Enums\MediaProcessingStatus;
+use App\Jobs\PrepareRoyalVideoPreview;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -57,6 +58,18 @@ class MediaAsset extends Model
     {
         static::creating(function (MediaAsset $asset): void {
             $asset->uuid ??= (string) Str::uuid();
+        });
+
+        $queuePreview = static function (MediaAsset $asset): void {
+            if ($asset->type === MediaAssetType::Video && data_get($asset->metadata, 'royal_video')) {
+                PrepareRoyalVideoPreview::dispatch($asset->id);
+            }
+        };
+        static::created($queuePreview);
+        static::updated(static function (MediaAsset $asset) use ($queuePreview): void {
+            if ($asset->wasChanged(['disk', 'path', 'checksum', 'metadata'])) {
+                $queuePreview($asset);
+            }
         });
     }
 

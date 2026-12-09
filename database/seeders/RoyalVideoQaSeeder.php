@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\EditorialContent;
 use App\Models\MediaAsset;
 use App\Models\User;
+use App\Services\Media\RoyalVideoService;
 use App\Services\PublicCmsContentService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Storage;
@@ -37,6 +38,7 @@ class RoyalVideoQaSeeder extends Seeder
                 'metadata' => ['comments_enabled' => true, 'image_url' => url('/images/photos/'.['tvVisit.jpg', 'capri.jpg', 'performance.jpg'][$index])],
             ]);
             $post->mediaAssets()->sync([$video->id => ['role' => 'attachment']]);
+            app(RoyalVideoService::class)->preparePreview($video);
         }
         PublicCmsContentService::bumpCacheVersion();
     }

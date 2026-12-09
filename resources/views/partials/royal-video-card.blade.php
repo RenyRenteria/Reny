@@ -24,7 +24,7 @@
                 data-community-video-view data-view-endpoint="{{ $media['view_endpoint'] }}"
                 data-analytics-id="{{ $media['view_key'] }}" data-analytics-type="community_video"
             ></video>
-            <p class="royal-video-error" role="status" data-royal-video-error hidden>No pudimos cargar el video. Cierra y vuelve a intentarlo.</p>
+            <p class="royal-video-error" role="status" data-royal-video-error hidden>{{ $canUsePostActions ? 'No pudimos cargar el video. Cierra y vuelve a intentarlo.' : 'El adelanto todavía no está disponible. Cierra y vuelve a intentarlo en un momento.' }}</p>
         @elseif ($playable && $media['type'] === 'embed')
             <iframe data-src="{{ $media['embed_url'] }}" title="{{ $post['title'] }}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
         @endif
