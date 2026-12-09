@@ -9,7 +9,7 @@ a{color:inherit;text-decoration:none}
 button{font:inherit;cursor:pointer}
 button,a{-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:2px solid var(--ivory);outline-offset:6px}
-/* Royal Pass leads with the existing studio portrait and approved design tokens. */
+/* Royal Pass leads with the editorial artist portrait and approved design tokens. */
 .hero{position:relative;isolation:isolate;background:#191516;color:var(--ivory)}
 .masthead{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:19px var(--gutter);min-height:94px}
 .signature{width:170px;flex:none;display:block;line-height:0}
@@ -29,7 +29,7 @@ button,a{-webkit-tap-highlight-color:transparent}
 .royal-member span{font-size:18px}
 .royal-member:hover{text-decoration:underline;text-underline-offset:5px}
 .royal-hero-portrait{position:relative;margin:0;isolation:isolate;min-height:420px;overflow:hidden}
-.royal-hero-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;opacity:.85}
+.royal-hero-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top}
 .royal-hero-portrait::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#191516,transparent 28%,transparent 85%,#19151680),linear-gradient(0deg,#191516,transparent 38%,#19151622)}
 .hero-footer{position:relative;margin:0 var(--gutter);min-height:58px;border-top:1px solid #f5f2ec29;display:flex;justify-content:space-between;align-items:center;gap:20px;color:#d4c9c3;font-size:9px;letter-spacing:.15em}
 .hero-footer i{font-style:normal;margin:0 12px}
@@ -63,18 +63,20 @@ button,a{-webkit-tap-highlight-color:transparent}
 
 /* Merch campaign: keep both models visible with selectable HTML copy. */
 html{scroll-behavior:smooth;scroll-padding-top:24px}
-.collection-banner{position:relative;isolation:isolate;min-height:280px;display:flex;align-items:center;overflow:hidden;background:#161213;color:var(--ivory)}
-.collection-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;z-index:-2}
-.collection-shade{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(20,16,17,.45),transparent 64%),linear-gradient(0deg,rgba(20,16,17,.32),transparent 25%)}
-.collection-copy{width:100%;max-width:1600px;margin:0 auto;padding:32px var(--gutter)}
-.collection-copy h2{margin:0;max-width:60%;font-size:clamp(38px,3.3vw,52px);font-weight:500;line-height:1.05;letter-spacing:-.055em}
+.collection-banner{position:relative;min-height:280px;display:grid;grid-template-columns:1.1fr 1fr;align-items:center;overflow:hidden;background:#161213;color:var(--ivory);padding-inline:max(0px,calc((100vw - 1600px)/2))}
+.collection-visual{position:relative;align-self:stretch;min-height:280px;margin:0;overflow:hidden}
+.collection-photo{position:absolute;top:0;right:0;width:145%;max-width:none;height:100%;object-fit:cover;object-position:right top}
+.collection-visual::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent 70%,#161213),linear-gradient(0deg,#16121355,transparent 30%)}
+.collection-copy{min-width:0;padding:32px var(--gutter)}
+.collection-copy h2{margin:0;font-size:clamp(38px,3.3vw,52px);font-weight:500;line-height:1.05;letter-spacing:-.055em}
 .collection-cta{min-height:48px;gap:28px;margin-top:22px}
-@media(min-width:701px) and (max-width:1000px){.collection-banner{min-height:230px}.collection-copy{padding-top:24px;padding-bottom:24px}.collection-copy h2{font-size:38px}.collection-photo{object-position:76% top}.collection-shade{background:linear-gradient(90deg,#141011bb,transparent 85%)}}
+@media(min-width:701px) and (max-width:1000px){.collection-banner,.collection-visual{min-height:230px}.collection-copy{padding-top:24px;padding-bottom:24px}.collection-copy h2{font-size:38px}}
 @media(max-width:700px){
- .collection-banner{min-height:350px;align-items:flex-end}
- .collection-photo{object-position:77% top}
- .collection-shade{background:linear-gradient(0deg,#161213 0%,#161213bd 32%,transparent 72%)}
- .collection-copy{padding:200px var(--gutter) 24px;margin:0}
+ .collection-banner{grid-template-columns:1fr}
+ .collection-visual{min-height:0;height:clamp(240px,66vw,360px)}
+ .collection-photo{width:185%}
+ .collection-visual::after{background:linear-gradient(0deg,#161213,transparent 35%)}
+ .collection-copy{padding:12px var(--gutter) 28px}
  .collection-copy h2{font-size:clamp(30px,8vw,40px);line-height:1.07;max-width:12em}
  .collection-cta{font-size:12px;margin-top:18px;padding:0 20px}
 }

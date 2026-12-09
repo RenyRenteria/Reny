@@ -66,11 +66,14 @@ class NewLandingTest extends TestCase
             ->assertDontSee('data-buy=', false)
             ->assertDontSee('/store/checkout/merch', false)
             ->assertSee(route('shows'), false)
-            ->assertSee(route('store.checkout', ['product' => 'royal']), false);
+            ->assertSee(route('royals'), false);
 
         $document = new \DOMDocument;
         @$document->loadHTML('<?xml encoding="utf-8" ?>'.$response->getContent());
         $xpath = new \DOMXPath($document);
+        $discovery = $xpath->query('//section[@id="royal-pass"]//a[contains(., "Descubrir Royal Pass")]');
+        $this->assertSame(1, $discovery->length);
+        $this->assertSame(route('royals'), $discovery->item(0)->getAttribute('href'));
         $this->assertSame(8, $xpath->query('//section[@id="coleccion"]//ol/li/article[@data-product-code]')->length);
         $this->assertSame(0, $xpath->query('//section[@id="coleccion"]//input[@name="dragon-size"]')->length);
         $this->assertSame(1, $xpath->query('//dialog[@id="dragon-dialog" and not(@open)]')->length);

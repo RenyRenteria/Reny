@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Royal Pass · Reny Renteria</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="/newlanding-assets/styles.css?v=20261209-royal-duo">
+  <link rel="stylesheet" href="/newlanding-assets/styles.css?v=20261209-royal-editorial">
 </head>
 <body id="top">
   <a class="skip-link" href="#royal-title">Saltar al contenido</a>
