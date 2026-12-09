@@ -12,7 +12,7 @@ class PublicNavigationTest extends TestCase
 
     public function test_public_navigation_uses_the_approved_items_and_destinations(): void
     {
-        $paths = ['/', '/royals', '/videos', '/music', '/music/albums', '/music/singles', '/music/playlists', '/photos', '/shows', '/store', '/merch', '/bio', '/contacto', '/login', '/register', '/forgot-password', '/store/checkout/royal'];
+        $paths = ['/royals', '/videos', '/music', '/music/albums', '/music/singles', '/music/playlists', '/photos', '/shows', '/store', '/merch', '/bio', '/contacto', '/login', '/register', '/forgot-password', '/store/checkout/royal'];
         $expected = ['Shop' => '/store', 'Shows' => '/shows', 'Royal Pass' => '/royals', 'Music' => '/music', 'My Account' => '/account'];
 
         foreach ($paths as $path) {

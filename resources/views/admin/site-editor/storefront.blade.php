@@ -11,7 +11,7 @@
     $isHomeEditor = $editorPage === 'home';
     $editorTitle = $isHomeEditor ? 'Home' : 'Store';
     $editorDescription = $isHomeEditor
-        ? 'Home / controla Royal Pass, eventos y album deluxe usados en la portada publica.'
+        ? 'Home / la portada muestra Royal Pass y la colección oficial. Estos ajustes compartidos controlan Shop y Shows.'
         : 'Store / controla los 2 eventos, album deluxe y Crown Collection del website publico.';
     $slotField = fn (string $slot, string $key): string => (string) old("slots.{$slot}.{$key}", data_get($storefront, "slots.{$slot}.{$key}", ''));
     $slotDateField = function (string $slot, string $key) use ($slotField): string {

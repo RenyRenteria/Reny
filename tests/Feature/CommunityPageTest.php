@@ -50,7 +50,7 @@ class CommunityPageTest extends TestCase
 
     public function test_royal_pass_navigation_links_to_the_royals_route(): void
     {
-        foreach (['/', '/videos', '/photos'] as $path) {
+        foreach (['/videos', '/photos'] as $path) {
             $html = $this->get($path)
                 ->assertOk()
                 ->getContent();

@@ -129,7 +129,7 @@ class OpenInAuthTest extends TestCase
         ])->assertRedirect('/account');
 
         $this->actingAs($user)
-            ->get('/')
+            ->get('/account')
             ->assertOk()
             ->assertSee('Reny Member')
             ->assertSee('ROYAL MEMBER')

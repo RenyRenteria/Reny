@@ -84,7 +84,6 @@ const syncPublicPageFragments = (nextDocument) => {
 
 const isPersistentPublicPath = (url) => {
     const paths = new Set([
-        '/',
         '/music',
         '/music/albums',
         '/music/singles',

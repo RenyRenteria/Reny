@@ -499,9 +499,7 @@ class SiteEditorController extends Controller
 
         return $previewContext->run($audience, function () use ($audience, $cms, $community, $page, $previewContext): Response {
             $preview = match ($page) {
-                'home' => view('home', [
-                    'publicCms' => $this->publicPayload($cms, $page, $previewContext->viewer()),
-                    'rsvpTickets' => [],
+                'home' => view('newlanding', [
                     'previewAudience' => $audience->value,
                 ]),
                 'music' => view('welcome', [

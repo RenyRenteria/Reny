@@ -51,7 +51,7 @@ class AdminStorefrontSettingsTest extends TestCase
 
         $this->get(route('admin.site-editor.show', ['page' => 'home']))
             ->assertOk()
-            ->assertSee('Home / controla Royal Pass, eventos y album deluxe usados en la portada publica.')
+            ->assertSee('Estos ajustes compartidos controlan Shop y Shows.')
             ->assertSee('Royal Pass banner')
             ->assertSee('Event 1')
             ->assertSee('Event 2')
@@ -61,7 +61,7 @@ class AdminStorefrontSettingsTest extends TestCase
             ->assertDontSee('Payload publico');
     }
 
-    public function test_home_storefront_editor_updates_shared_public_home_payload(): void
+    public function test_home_storefront_editor_updates_shared_storefront(): void
     {
         $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
         $album = EditorialContent::factory()->published()->create([
@@ -108,7 +108,7 @@ class AdminStorefrontSettingsTest extends TestCase
             'status' => SitePageSetting::STATUS_PUBLISHED,
         ]);
 
-        $this->get('/')
+        $this->get('/store')
             ->assertOk()
             ->assertSee('Home CMS Show')
             ->assertSee('RESERVE')
@@ -119,13 +119,13 @@ class AdminStorefrontSettingsTest extends TestCase
             ->assertSee(route('store.checkout', ['product' => 'home-deluxe']), false);
     }
 
-    public function test_storefront_event_update_syncs_to_cms_and_public_home_and_store(): void
+    public function test_storefront_event_update_syncs_to_cms_payload_and_store(): void
     {
         $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
 
         $this->actingAsAdmin($admin);
 
-        $this->get('/')->assertOk()->assertSee('Reny Renteria en Concierto');
+        $this->getJson(route('public-content.payload', 'home'))->assertOk()->assertJsonPath('events.0.title', 'Reny Renteria en Concierto');
 
         $this->post(route('admin.site-editor.storefront.update'), $this->storefrontPayload([
             'return_page' => 'store',
@@ -159,7 +159,7 @@ class AdminStorefrontSettingsTest extends TestCase
             ->assertSee('data-free-event-rsvp="synced-storefront-show"', false)
             ->assertDontSee('Reny Renteria en Concierto');
 
-        $this->get('/')
+        $this->get('/store')
             ->assertOk()
             ->assertSee('Synced Storefront Show')
             ->assertSee('JOIN LIST')
