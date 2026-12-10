@@ -6,11 +6,24 @@ const initializeRoyalVideos = (root = document) => {
         const embed = dialog.querySelector('iframe');
         const trigger = root.querySelector(`[data-royal-video-open="${dialog.id}"]`);
         const error = dialog.querySelector('[data-royal-video-error]');
+        let allowPreload = true;
+        const preparePlayback = () => {
+            if (!video || video.hasAttribute('src')) return;
+            video.preload = 'auto';
+            video.src = video.dataset.src;
+            video.load();
+        };
+        // Fetch only the preview the visitor is about to play, not the whole gallery.
+        trigger?.addEventListener('pointerenter', () => {
+            if (allowPreload && !dialog.open && video?.dataset.preview === 'true' && !navigator.connection?.saveData) preparePlayback();
+        });
+        trigger?.addEventListener('pointerleave', () => { if (!dialog.open) allowPreload = true; });
         trigger?.addEventListener('click', () => {
             dialog.showModal();
             if (error) error.hidden = true;
             if (video) {
-                video.src = video.dataset.src;
+                if (video.error) video.removeAttribute('src');
+                preparePlayback();
                 video.play().catch(() => {}); // Native controls remain usable if autoplay is blocked.
             }
             if (embed) embed.src = embed.dataset.src;
@@ -22,8 +35,9 @@ const initializeRoyalVideos = (root = document) => {
             if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
         });
         dialog.addEventListener('close', () => {
+            allowPreload = false;
             video?.pause();
-            if (video) { video.removeAttribute('src'); video.load(); }
+            if (video) { video.removeAttribute('src'); video.preload = 'none'; video.load(); }
             if (embed) embed.removeAttribute('src');
             trigger?.focus();
         });

@@ -39,6 +39,7 @@ class RoyalVideoPlaybackTest extends TestCase
             'type' => ContentType::Post, 'title' => 'Royal backstage', 'body' => 'Our rehearsal',
         ]);
         $this->post->mediaAssets()->attach($this->video, ['role' => 'attachment']);
+        app(RoyalVideoService::class)->preparePreview($this->video);
     }
 
     public function test_guest_receives_only_a_real_fifteen_second_clip_even_with_a_range_request(): void
@@ -104,9 +105,21 @@ class RoyalVideoPlaybackTest extends TestCase
 
     public function test_preview_failure_never_falls_back_to_full_video(): void
     {
+        unlink(app(RoyalVideoService::class)->previewPath($this->video));
         config()->set('media.video_thumbnails.ffmpeg_binary', '/nonexistent/ffmpeg');
-        $this->get($this->video->publicUrl())->assertStatus(503);
+        $this->get($this->video->publicUrl())->assertStatus(503)->assertHeader('Retry-After', '5');
+        $this->assertFalse(app(RoyalVideoService::class)->hasPreview($this->video));
         $this->actingAs(User::factory()->royal()->create())->get($this->video->publicUrl())->assertOk();
+    }
+
+    public function test_playback_uses_prepared_file_without_ffmpeg_and_never_encodes_a_missing_clip(): void
+    {
+        config()->set('media.video_thumbnails.ffmpeg_binary', '/nonexistent/ffmpeg');
+        $this->get($this->video->publicUrl())->assertOk();
+        config()->set('media.video_thumbnails.ffmpeg_binary', 'ffmpeg');
+        unlink(app(RoyalVideoService::class)->previewPath($this->video));
+        $this->get($this->video->publicUrl())->assertStatus(503);
+        $this->assertFalse(app(RoyalVideoService::class)->hasPreview($this->video));
     }
 
     public function test_migration_preserves_views_and_recovers_an_interrupted_file_move(): void
@@ -136,6 +149,7 @@ class RoyalVideoPlaybackTest extends TestCase
         $path = Storage::disk('local')->path('short.mp4');
         (new Process(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=blue:s=160x90:r=10', '-t', '3', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', $path]))->mustRun();
         $this->video->update(['path' => 'short.mp4', 'checksum' => hash_file('sha256', $path)]);
+        app(RoyalVideoService::class)->preparePreview($this->video);
         $response = $this->get($this->video->publicUrl())->assertOk();
         $this->assertLessThanOrEqual(3.1, $this->duration($response->baseResponse->getFile()->getPathname()));
     }
