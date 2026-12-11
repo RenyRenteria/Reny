@@ -43,6 +43,11 @@ class Order extends Model
         return $this->hasOne(YoycolFulfillment::class);
     }
 
+    public function manualMerchCheckout(): HasOne
+    {
+        return $this->hasOne(ManualMerchCheckout::class);
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

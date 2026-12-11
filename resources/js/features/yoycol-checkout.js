@@ -7,6 +7,8 @@ document.querySelectorAll('[data-yoycol-checkout]').forEach((root) => {
     const summary = root.querySelector('[data-quote-summary]');
     const level = root.querySelector('[data-shipping-level]');
     const buttons = root.querySelector('[data-paypal-buttons]');
+    const manual = root.dataset.quoteField === 'manual_merch_quote_id';
+    const confirmText = manual ? 'Confirm delivery details to update your total.' : 'Calculate shipping to update your total.';
     let quote = null;
     let generation = 0;
     let pendingOrder = null;
@@ -36,7 +38,7 @@ document.querySelectorAll('[data-yoycol-checkout]').forEach((root) => {
     form.addEventListener('input', () => {
         if (captureStarted || completed || pendingOrder) return;
         invalidate();
-        status.textContent = 'Calculate shipping to update your total.';
+        status.textContent = confirmText;
     });
     form.elements.variant_id.addEventListener('change', () => {
         const image = form.elements.variant_id.selectedOptions[0].dataset.image;
@@ -73,7 +75,7 @@ document.querySelectorAll('[data-yoycol-checkout]').forEach((root) => {
         pendingOrder = null;
         lock(false);
         invalidate();
-        status.textContent = 'Payment cancelled. Calculate shipping again when you are ready.';
+        status.textContent = `Payment cancelled. ${confirmText}`;
     };
     const calculate = async (shippingLevel = null) => {
         if (!form.reportValidity() || captureStarted || completed || pendingOrder) return;
@@ -82,9 +84,9 @@ document.querySelectorAll('[data-yoycol-checkout]').forEach((root) => {
         const fields = new FormData(form);
         const address = Object.fromEntries(['firstName', 'lastName', 'email', 'phone', 'country', 'province', 'city', 'address1', 'address2', 'zip'].map((key) => [key, fields.get(key)]));
         lock(true);
-        status.textContent = 'Calculating shipping…';
+        status.textContent = manual ? 'Confirming your total…' : 'Calculating shipping…';
         try {
-            const nextQuote = await post(root.dataset.quoteUrl, { variant_id: fields.get('variant_id'), quantity: Number(fields.get('quantity')), address, shipping_level: shippingLevel });
+            const nextQuote = await post(root.dataset.quoteUrl, { variant_id: fields.get('variant_id'), quantity: Number(fields.get('quantity')), address, shipping_level: shippingLevel, ...(manual ? { shipping_acknowledged: fields.get('shipping_acknowledged') === 'on' } : {}) });
             if (generation !== current) return;
             quote = nextQuote;
             frozenCustomer = address;
@@ -97,7 +99,7 @@ document.querySelectorAll('[data-yoycol-checkout]').forEach((root) => {
             }));
             root.querySelector('[data-shipping-estimate]').textContent = quote.levels.find((item) => item.code === quote.shipping_level)?.description || '';
             root.querySelector('[data-subtotal]').textContent = money(quote.subtotal_cents);
-            root.querySelector('[data-shipping]').textContent = money(quote.shipping_cents);
+            root.querySelector('[data-shipping]').textContent = quote.shipping_label || money(quote.shipping_cents);
             root.querySelector('[data-total]').textContent = `${money(quote.amount_cents)} USD`;
             summary.hidden = false;
             status.textContent = 'Total confirmed. Continue with PayPal.';
@@ -107,12 +109,12 @@ document.querySelectorAll('[data-yoycol-checkout]').forEach((root) => {
                 createOrder: async () => {
                     if (!quote || Date.now() >= Date.parse(quote.expires_at)) {
                         invalidate();
-                        throw new Error('The shipping quote expired. Please calculate shipping again.');
+                        throw new Error(`This total expired. ${confirmText}`);
                     }
                     lock(true);
                     try {
                         createFailure = null;
-                        const data = await post(root.dataset.createUrl, { ...payload(), yoycol_quote_id: quote.quote_id });
+                        const data = await post(root.dataset.createUrl, { ...payload(), [root.dataset.quoteField || 'yoycol_quote_id']: quote.quote_id });
                         pendingOrder = data.paypal_order_id;
                         return pendingOrder;
                     } catch (error) {
@@ -128,7 +130,7 @@ document.querySelectorAll('[data-yoycol-checkout]').forEach((root) => {
                         const result = await post(root.dataset.captureUrl, { ...payload(), paypal_order_id: data.orderID });
                         completed = true;
                         buttons.replaceChildren();
-                        status.textContent = 'Payment confirmed. Your merch order is being prepared. Follow its progress in your account.';
+                        status.textContent = manual ? root.dataset.successMessage : 'Payment confirmed. Your merch order is being prepared. Follow its progress in your account.';
                         const link = root.querySelector('[data-account-link]');
                         link.href = result.account_url;
                         link.hidden = false;

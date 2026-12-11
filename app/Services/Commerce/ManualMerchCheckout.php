@@ -1,0 +1,158 @@
+<?php
+
+namespace App\Services\Commerce;
+
+use App\Models\ManualMerchCheckout as Checkout;
+use App\Models\Order;
+use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+class ManualMerchCheckout
+{
+    public function available(): bool
+    {
+        return config('manual_merch.enabled') && $this->shipping() !== null;
+    }
+
+    public function shipping(): ?array
+    {
+        $mode = config('manual_merch.shipping_mode');
+        $cents = config('manual_merch.shipping_cents');
+
+        return match ($mode) {
+            'included' => ['code' => $mode, 'name' => 'Shipping included', 'amount_cents' => 0,
+                'description' => 'Shipping is included in the product price.'],
+            'separate' => ['code' => $mode, 'name' => 'Shipping paid separately', 'amount_cents' => 0,
+                'description' => 'Today you pay for the product only. We will contact you to quote and collect shipping before dispatch. Shipping is not included.'],
+            'fixed' => filter_var($cents, FILTER_VALIDATE_INT) !== false && $cents > 0 && $cents <= 100000
+                ? ['code' => $mode, 'name' => 'Shipping', 'amount_cents' => (int) $cents,
+                    'description' => 'Flat shipping charge per order.'] : null,
+            default => null,
+        };
+    }
+
+    public function quote(Request $request, string $code): array
+    {
+        $product = app(OfficialMerch::class)->manualProduct($code);
+        abort_unless($product, 404);
+        $data = $request->validate([
+            'variant_id' => ['required', Rule::in($product['sizes'])],
+            'quantity' => ['required', 'integer', 'min:1', 'max:10'],
+            'shipping_acknowledged' => ['accepted'],
+            'address' => ['required', 'array'],
+            'address.firstName' => ['required', 'string', 'max:60'],
+            'address.lastName' => ['required', 'string', 'max:60'],
+            'address.email' => ['required', 'email', 'max:255'],
+            'address.phone' => ['required', 'string', 'regex:/^\+[1-9][0-9]{6,14}$/'],
+            'address.country' => ['required', Rule::in(array_keys(config('yoycol.countries')))],
+            'address.province' => ['required', 'string', 'max:100'],
+            'address.city' => ['required', 'string', 'max:100'],
+            'address.address1' => ['required', 'string', 'max:200'],
+            'address.address2' => ['nullable', 'string', 'max:200'],
+            'address.zip' => ['required', 'string', 'max:20'],
+        ]);
+        $shipping = $this->shipping();
+        $subtotal = $product['amount_cents'] * (int) $data['quantity'];
+        $quote = Checkout::create([
+            'id' => (string) Str::uuid(), 'product_code' => $code,
+            'session_hash' => $this->sessionHash($request),
+            'amount_cents' => $subtotal + $shipping['amount_cents'],
+            'expires_at' => now()->addMinutes(config('manual_merch.quote_minutes')),
+            'snapshot' => [
+                'address' => $data['address'], 'variant' => $data['variant_id'],
+                'quantity' => (int) $data['quantity'], 'unit_price_cents' => $product['amount_cents'],
+                'subtotal_cents' => $subtotal, 'shipping' => $shipping,
+            ],
+        ]);
+
+        return ['quote_id' => $quote->id, 'expires_at' => $quote->expires_at->toIso8601String(),
+            'subtotal_cents' => $subtotal, 'shipping_cents' => $shipping['amount_cents'],
+            'shipping_label' => $shipping['code'] === 'separate' ? 'Quoted and paid separately' : null,
+            'amount_cents' => $quote->amount_cents, 'currency' => 'USD',
+            'shipping_level' => $shipping['code'], 'levels' => [$shipping]];
+    }
+
+    // Called within the transaction creating the order, so each quote is consumed once.
+    public function prepare(Request $request, Collection $products, array $validated, bool $paypal): Collection
+    {
+        if (! $products->contains(fn (array $p): bool => $p['source_type'] === 'manual_merch')) {
+            return $products;
+        }
+        if (! $paypal || $products->count() !== 1) {
+            throw ValidationException::withMessages(['product_keys' => 'Please buy this merch item separately using PayPal.']);
+        }
+        $product = $products->first();
+        $quote = Checkout::whereKey($validated['manual_merch_quote_id'] ?? '')->lockForUpdate()->first();
+        if (! $this->available() || ! $quote || $quote->product_code !== $product['source_id']
+            || $quote->consumed_at || $quote->expires_at->isPast()
+            || ! hash_equals($quote->session_hash, $this->sessionHash($request))) {
+            throw ValidationException::withMessages(['shipping' => 'Please confirm your delivery details again before paying.']);
+        }
+        $snapshot = $quote->snapshot;
+        if ($snapshot['unit_price_cents'] !== $product['amount_cents']
+            || ! in_array($snapshot['variant'], $product['sizes'], true)
+            || $snapshot['shipping'] !== $this->shipping()) {
+            throw ValidationException::withMessages(['shipping' => 'This product changed. Please confirm your total again.']);
+        }
+        $quote->update(['consumed_at' => now()]);
+
+        return collect([[...$product, 'amount_cents' => $quote->amount_cents,
+            'manual_merch' => $snapshot, 'manual_merch_quote_id' => $quote->id]]);
+    }
+
+    public function attach(Order $order, array $product): void
+    {
+        if (isset($product['manual_merch_quote_id'])) {
+            Checkout::whereKey($product['manual_merch_quote_id'])->update(['order_id' => $order->id]);
+        }
+    }
+
+    public function paypalDelivery(Collection $orders): ?array
+    {
+        $quote = $orders->count() === 1 ? $orders->first()->manualMerchCheckout : null;
+        if (! $quote) {
+            return null;
+        }
+        $snapshot = $quote->snapshot;
+        $address = $snapshot['address'];
+
+        return ['amount_cents' => $snapshot['shipping']['amount_cents'], 'shipping' => [
+            'name' => ['full_name' => $address['firstName'].' '.$address['lastName']],
+            'address' => array_filter([
+                'address_line_1' => $address['address1'], 'address_line_2' => $address['address2'] ?? null,
+                'admin_area_1' => $address['province'], 'admin_area_2' => $address['city'],
+                'postal_code' => $address['zip'], 'country_code' => $address['country'],
+            ], fn ($value): bool => filled($value)),
+        ]];
+    }
+
+    public function beginCapture(Collection $orders): void
+    {
+        $ids = $orders->filter(fn (Order $order): bool => str_starts_with($order->product_key, 'merch-'))->pluck('id');
+        DB::transaction(function () use ($ids): void {
+            foreach (Order::whereKey($ids)->orderBy('id')->lockForUpdate()->get() as $order) {
+                if ($order->status !== 'pending' || data_get($order->metadata, 'checkout.capture_started')) {
+                    throw ValidationException::withMessages(['paypal_order_id' => 'Payment confirmation is pending. Do not pay again.']);
+                }
+                $metadata = $order->metadata;
+                $metadata['checkout']['capture_started'] = true;
+                $order->update(['metadata' => $metadata]);
+            }
+        });
+    }
+
+    private function sessionHash(Request $request): string
+    {
+        $token = $request->session()->get('manual_merch.quote_token');
+        if (! is_string($token)) {
+            $token = Str::random(64);
+            $request->session()->put('manual_merch.quote_token', $token);
+        }
+
+        return hash('sha256', $token);
+    }
+}

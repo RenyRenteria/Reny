@@ -21,6 +21,10 @@ class YoycolProduct extends Model
 
     public function purchasable(): bool
     {
+        if (config('manual_merch.enabled')) {
+            return false;
+        }
+
         if ($this->official_code) {
             $piece = app(OfficialMerch::class)->pieces()->get($this->official_code);
             if (! $piece || $this->price_cents !== $piece['price'] * 100) {

@@ -35,6 +35,8 @@
 .yoycol-admin p { margin: 12px 0; line-height: 1.6; }
 .yoycol-admin .yoycol-check { display: flex; align-items: flex-start; gap: 10px; }
 .yoycol-check input { width: 20px; flex: 0 0 20px; margin-top: 4px; }
+[data-quote-field="manual_merch_quote_id"] .yoycol-check { display: flex; align-items: flex-start; gap: 10px; }
+.reny-site [data-quote-field="manual_merch_quote_id"] .yoycol-button { color: #fff !important; }
 .yoycol-admin .yoycol-panel a { color: #f5d78d; text-decoration: underline; }
 @media (max-width: 760px) {
     .yoycol-checkout { grid-template-columns: 1fr; gap: 28px; }

@@ -43,7 +43,7 @@
             </li>
         @endforeach
     </ol>
-    <p class="store-collection-note">Envío según tarifa de Yoycol para tu destino, calculado antes de pagar. Impuestos de importación aparte, si aplican.</p>
+    <p class="store-collection-note">{{ app(\App\Services\Commerce\OfficialMerch::class)->shippingNote() }} Impuestos de importación aparte, si aplican.</p>
 </section>
 
 <dialog class="store-merch-dialog" aria-labelledby="store-merch-dialog-title">

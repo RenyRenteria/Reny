@@ -19,6 +19,7 @@ use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Commerce\CheckoutController;
+use App\Http\Controllers\Commerce\ManualMerchController;
 use App\Http\Controllers\Commerce\PaypalWebhookController;
 use App\Http\Controllers\CommunityInteractionController;
 use App\Http\Controllers\FreeEventRsvpController;
@@ -128,6 +129,8 @@ Route::prefix(config('admin.path', 'admin'))->name('admin.')->group(function () 
     Route::middleware(['admin.access', 'admin.session'])->group(function () {
         Route::get('/', DashboardController::class)->name('dashboard');
         Route::get('/reports/export', DashboardExportController::class)->name('reports.export');
+        Route::get('/merch/orders', [ManualMerchController::class, 'orders'])
+            ->middleware(['admin.cms', 'admin.publish'])->name('manual-merch.orders');
         Route::post('/logout', [AdminLoginController::class, 'destroy'])->name('logout');
 
         Route::prefix('yoycol')->name('yoycol.')->middleware(['admin.cms', 'admin.publish'])->group(function () {
@@ -245,5 +248,7 @@ Route::post('/mux/webhook', MuxWebhookController::class)->name('mux.webhook');
 
 Route::post('/checkout/yoycol/{product}/quote', [App\Http\Controllers\Commerce\YoycolController::class, 'quote'])
     ->middleware('throttle:20,1')->name('yoycol.quote');
+Route::post('/checkout/merch/{code}/quote', [ManualMerchController::class, 'quote'])
+    ->middleware('throttle:20,1')->name('manual-merch.quote');
 Route::get('/account/orders/{order}/tracking', [App\Http\Controllers\Commerce\YoycolController::class, 'tracking'])
     ->middleware('auth')->name('yoycol.tracking');
