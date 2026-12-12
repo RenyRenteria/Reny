@@ -2,7 +2,7 @@
   $navigation = [
     ['label' => 'Shop', 'url' => route('store')],
     ['label' => 'Shows', 'url' => route('shows')],
-    ['label' => 'Royal Pass', 'url' => '#royal-pass'],
+    ['label' => 'Royal Pass', 'url' => route('royals')],
     ['label' => 'Music', 'url' => route('music')],
     ['label' => 'My Account', 'url' => route('account.show')],
   ];
