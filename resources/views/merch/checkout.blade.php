@@ -35,8 +35,13 @@
                     <label>Quantity<input name="quantity" type="number" min="1" max="10" value="1" required></label>
                     <label>Country<select name="country" autocomplete="country" required>
                         <option value="">Select country</option>
-                        @foreach (config('yoycol.countries') as $code => $country)<option value="{{ $code }}">{{ $country['name'] }}</option>@endforeach
+                        @foreach ($destinations as $code => $country)
+                            <option value="{{ $code }}" @isset($country['first']) data-first="{{ $country['first'] }}" data-additional="{{ $country['additional'] }}" @endisset>{{ $country['name'] }}</option>
+                        @endforeach
                     </select></label>
+                    @if ($shipping['code'] === 'yoycol_standard')
+                        <small class="yoycol-wide" data-standard-rates aria-live="polite">Select a country to see standard shipping rates.</small>
+                    @endif
                     <label>First name<input name="firstName" autocomplete="given-name" maxlength="60" required></label>
                     <label>Last name<input name="lastName" autocomplete="family-name" maxlength="60" required></label>
                     <label class="yoycol-wide">Email<input name="email" type="email" autocomplete="email" value="{{ auth()->user()?->email }}" maxlength="255" required></label>

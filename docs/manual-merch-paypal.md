@@ -8,8 +8,7 @@ only collect payment through PayPal.
 The independent checkout uses the approved design codes, prices and size ranges.
 It collects quantity and delivery details, calculates the amount on the server,
 and sends the selected size, quantity and address to PayPal. It creates no supplier
-order and requires no Yoycol credentials or product mappings. The existing 148
-destination names are reused without making a shipping API request. Activating
+order and requires no Yoycol credentials or product mappings. The checkout uses the existing destination list without making a shipping API request. Activating
 manual mode disables new Yoycol checkouts, including old direct product URLs;
 existing supplier orders retain their reconciliation process.
 
@@ -18,31 +17,72 @@ can be used once. The address is encrypted at rest. Price, size or shipping poli
 changes require a new confirmation. Local-payment references and mixed carts are
 not accepted for these products. Existing Royal Pass benefits are retained.
 
-## Shipping decision and activation
+## Standard shipping approved December 12, 2026
 
-The earlier commercial agreement was to add a destination-based Yoycol shipping
-quote. Removing that integration does **not** authorize free shipping or a new
-flat price. Reny's choice of the independent shipping policy is still pending.
-The code defaults to `MANUAL_MERCH_ENABLED=false`, with no shipping mode selected.
-The `separate` screenshots and browser checks are explicitly local fixtures,
-not a selected policy or production activation.
+Reny chose Yoycol Standard Shipping for manual orders. The site charges for one
+design and size per checkout. It adds the first item fee plus the additional item
+fee for every unit after the first. The customer sees both rates when selecting
+a country and the total before authorizing PayPal. The server calculates the
+amount in USD cents and checks the quote again before creating a PayPal order.
 
-After the merchant confirms the policy, configure exactly one of:
+The prices in `config/yoycol_standard.php` are a dated copy of the **Standard
+Shipping** rows retrieved from the public product pages on December 12. All
+approved sizes had identical fees within each base. For [Panama (zone A)](https://www.yoycol.com/helpcenter/4/228/Yoycol-Shipping-Zone-Explanation)
+the [first and additional item fees](https://www.yoycol.com/helpcenter/4/64/How-Yoycol-calculates-shipping-rates)
+were as follows.
 
-- `MANUAL_MERCH_SHIPPING_MODE=included`: the approved retail prices include shipping.
-- `MANUAL_MERCH_SHIPPING_MODE=separate`: charge only for products now, then the team
-  quotes and collects shipping manually before dispatch. The storefront, required
-  acknowledgment, payment breakdown and success message all disclose the extra
-  payment. No second charge is created automatically.
-- `MANUAL_MERCH_SHIPPING_MODE=fixed` and `MANUAL_MERCH_SHIPPING_CENTS=<approved USD cents>`:
-  add that flat shipping charge once per checkout, regardless of quantity.
+| Product | First (USD) | Additional (USD) |
+| --- | ---: | ---: |
+| [T-shirts](https://www.yoycol.com/product_detail/3MTXZB23) | 11.92 | 5.95 |
+| [Hoodies](https://www.yoycol.com/product_detail/3MHZDM16) | 22.11 | 16.14 |
+| [Ceniza jacket](https://www.yoycol.com/product_detail/3MJKJM03) | 22.29 | 16.89 |
+| [Cap](https://www.yoycol.com/product_detail/3AMSYS15) | 8.95 | 2.97 |
 
-Apply migrations through the normal deployment process, retain `APP_KEY`, configure
-the existing PayPal integration and verify the scheduler. Do not enable sales with
-an unconfirmed policy. After reviewing and validating the release, set
-`MANUAL_MERCH_ENABLED=true` and refresh the Laravel configuration cache. A missing
-or invalid policy blocks new manual checkout. Setting the flag to false pauses
-manual sales; keep `YOYCOL_ENABLED=false` when all merchandise sales should be paused.
+Yoycol can [change rates](https://www.yoycol.com/shipping). Recheck the product
+pages and the zone mapping before launch and when rates change. Update the
+integer pairs, tests and verification date, then deploy and refresh the config
+cache. If sizes start differing, pause the affected base by removing its rates
+until size-specific pricing is available. The site does not check individual
+postal codes or include import duties.
+
+Seven designs have rates across 147 destinations. China has no Standard rate
+for these bases. Dragon Wing needs a confirmed base and rates before sales
+can open for it. Missing combinations remain unavailable, including direct
+checkout requests. Manual fulfillment does not use the supplier API.
+
+## Activation in Laravel Forge
+
+1. Deploy the reviewed release using the site's normal deployment process.
+   Verify migrations, PayPal configuration, webhook and scheduler. Retain
+   `APP_KEY`. Test a purchase and refund in an isolated PayPal sandbox first.
+2. In [Forge → renyrenteria.com → Settings → Environment](https://laravel.com/forge/docs/sites/environment-variables)
+   update these entries, keeping all other values intact.
+
+   ```dotenv
+   YOYCOL_ENABLED=false
+   MANUAL_MERCH_SHIPPING_MODE=yoycol_standard
+   MANUAL_MERCH_ENABLED=true
+   ```
+
+3. Save with `php artisan config:cache` selected. The repository's normal
+   deployment script also refreshes the cache via `php artisan optimize`.
+4. Check `/merch` for seven **Comprar** links. Two Marfil vivo T-shirts to
+   Panama should show USD 80.00 plus USD 17.87 shipping, USD 97.87 in total.
+   Stop before approving a live payment. To pause sales, set both enabled
+   flags to false and refresh the cache again.
+
+Sales default to disabled. The existing `included`, `separate` and `fixed`
+modes remain available for other policies. Only `fixed` reads
+`MANUAL_MERCH_SHIPPING_CENTS`.
+
+## Validation, December 12
+
+Local Playwright UAT checked the seven purchase links on home, store, merch
+and newlanding at 320, 390, 768 and 1440 px. Changing destination and quantity
+cleared the old quote. The simulated PayPal capture for Panama matched the
+breakdown above and created a completed manual order and zero supplier orders.
+The local browser CLI was unable to launch Chromium on this Mac. The CI
+browser suite runs separately. The real PayPal sandbox test remains open.
 
 ## Operations
 
