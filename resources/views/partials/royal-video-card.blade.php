@@ -4,18 +4,12 @@
     $playable = $managedVideo || $canUsePostActions;
     $poster = $media['poster_url'] ?? $post['image_url'] ?? null;
 @endphp
-<div class="royal-video-card" data-community-video>
+<div class="royal-video-card">
     <button class="royal-video-thumbnail" type="button" data-royal-video-open="{{ $dialogId }}" aria-label="Ver {{ $post['title'] }}{{ ! $canUsePostActions && $playable ? ', adelanto de 15 segundos' : '' }}" aria-haspopup="dialog">
         @if ($poster)<img src="{{ $poster }}" alt="" loading="lazy">@endif
         <span class="royal-video-play" aria-hidden="true">▶</span>
         <span class="royal-video-badge">{{ $canUsePostActions ? 'Video completo' : ($playable ? 'Adelanto · 0:15' : 'Royal Pass') }}</span>
     </button>
-    @if ($media['type'] === 'video')
-        <span class="community-video-view-count" data-video-view-count>
-            <span data-video-view-count-value>{{ $media['view_count'] }}</span>
-            <span data-video-view-count-label>{{ $media['view_count'] === 1 ? 'vista' : 'vistas' }}</span>
-        </span>
-    @endif
     <dialog id="{{ $dialogId }}" class="royal-watch-dialog" aria-labelledby="{{ $dialogId }}-title" data-royal-video-dialog>
         <div class="royal-watch-heading"><h2 id="{{ $dialogId }}-title">{{ $post['title'] }}</h2><button type="button" data-royal-video-close aria-label="Cerrar video">✕</button></div>
         @if ($playable && $media['type'] === 'video')

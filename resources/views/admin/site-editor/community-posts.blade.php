@@ -86,6 +86,13 @@
                                 <div>
                                     <strong>{{ $post->title }}</strong>
                                     <span>{{ $publishedOn }} · {{ $post->status->value }}</span>
+                                    @foreach ($communityPostForm['video_views'][$post->id] ?? [] as $video)
+                                        <span class="community-admin-video-views" title="{{ $video['label'] }}">
+                                            @if ($loop->count > 1)Video {{ $loop->iteration }} · @endif
+                                            {{ number_format($video['count']) }} {{ $video['count'] === 1 ? 'vista' : 'vistas' }}
+                                            @if ($loop->count > 1) · {{ $video['label'] }}@endif
+                                        </span>
+                                    @endforeach
                                 </div>
                                 <span @class([
                                     'admin-status-pill',

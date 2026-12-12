@@ -10,12 +10,23 @@ const signIn = async (page, account) => {
 
 const openVideo = async (page) => {
     await page.goto('/royals');
+    await expect(page.locator('[data-video-view-count]')).toHaveCount(0);
     await page.locator('[data-royal-video-open]').first().click();
     const video = page.locator('[data-royal-video]').first();
     await video.evaluate((node) => { node.muted = true; return node.play(); });
     await expect.poll(() => video.evaluate((node) => node.readyState)).toBeGreaterThanOrEqual(2);
     return video;
 };
+
+test('a qualifying preview is recorded without returning or displaying total views', async ({ page }) => {
+    const recorded = page.waitForResponse(response =>
+        response.request().method() === 'POST' && response.url().endsWith('/views'));
+    const video = await openVideo(page);
+    expect(await (await recorded).json()).toEqual({ status: 'ok', counted: true });
+    await expect(video).toHaveAttribute('data-view-recorded', 'true');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.royal-video-grid')).not.toContainText(/\d+ vistas?\b/);
+});
 
 test('guest gets a 15 second preview, upgrade link and keyboard accessible gallery', async ({ page }) => {
     const video = await openVideo(page);

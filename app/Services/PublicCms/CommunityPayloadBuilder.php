@@ -62,13 +62,6 @@ class CommunityPayloadBuilder
         $displayDate = $publishedOn !== ''
             ? CarbonImmutable::parse($publishedOn, config('admin.publishing_timezone', 'America/Panama'))
             : ($content->published_at ?? $content->scheduled_at ?? $content->created_at);
-        $mediaItems = collect(CommunityPostContent::normalizeMediaUrls(
-            Arr::wrap($this->media->metadata($content, 'media_items', []))
-        ))
-            ->concat($this->uploadedMediaItems($content))
-            ->unique('url')
-            ->values()
-            ->all();
 
         return [
             'key' => 'cms-post-'.$content->id,
@@ -78,9 +71,23 @@ class CommunityPayloadBuilder
             'body_html' => CommunityPostContent::sanitize($content->body ?: $content->summary ?: ''),
             'image_url' => $this->coverUrl($content) ?? $this->externalImageUrl($content),
             'image_alt' => $content->title,
-            'media_items' => $mediaItems,
+            'media_items' => $this->postMediaItems($content),
             'comments_enabled' => (bool) $this->media->metadata($content, 'comments_enabled', true),
         ];
+    }
+
+    /**
+     * @return array<int, array{type:string,url:string,label:string,embed_url?:string,poster_url?:string}>
+     */
+    public function postMediaItems(EditorialContent $content): array
+    {
+        return collect(CommunityPostContent::normalizeMediaUrls(
+            Arr::wrap($this->media->metadata($content, 'media_items', []))
+        ))
+            ->concat($this->uploadedMediaItems($content))
+            ->unique('url')
+            ->values()
+            ->all();
     }
 
     private function coverUrl(EditorialContent $content): ?string

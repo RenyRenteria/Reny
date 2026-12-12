@@ -27,26 +27,27 @@ class CommunityVideoViewsTest extends TestCase
         ]]);
     }
 
-    public function test_guest_video_view_is_counted_once_per_session_and_rendered_in_the_feed(): void
+    public function test_guest_video_view_is_counted_once_per_session_without_exposing_totals(): void
     {
         $video = $this->videoPayload();
+        $this->assertArrayNotHasKey('view_count', $video);
 
         $this->postJson($video['view_endpoint'])
             ->assertOk()
-            ->assertJsonPath('counted', true)
-            ->assertJsonPath('view_count', 1);
+            ->assertExactJson(['status' => 'ok', 'counted' => true]);
 
         $this->postJson($video['view_endpoint'])
             ->assertOk()
-            ->assertJsonPath('counted', false)
-            ->assertJsonPath('view_count', 1);
+            ->assertExactJson(['status' => 'ok', 'counted' => false]);
 
         $this->assertDatabaseCount('community_video_views', 1);
+        $this->get('/royals')->assertOk()->assertDontSee('data-video-view-count', false);
         $this->actingAs(User::factory()->royal()->create())->get('/royals')
             ->assertOk()
             ->assertSee('data-community-video-view', false)
             ->assertSee('data-view-endpoint="'.$video['view_endpoint'].'"', false)
-            ->assertSee('data-video-view-count-value>1</span>', false);
+            ->assertDontSee('data-video-view-count', false)
+            ->assertDontSeeText('1 vista');
     }
 
     public function test_authenticated_video_view_is_counted_once_per_user_across_sessions(): void
@@ -70,7 +71,6 @@ class CommunityVideoViewsTest extends TestCase
         );
 
         $this->assertFalse($result['counted']);
-        $this->assertSame(1, $result['view_count']);
         $this->assertDatabaseCount('community_video_views', 1);
         $this->assertSame($user->id, CommunityVideoView::query()->sole()->user_id);
     }
@@ -84,7 +84,7 @@ class CommunityVideoViewsTest extends TestCase
         $result = $community->recordVideoView(null, 'guest-session-two', 'backstage-post', $video['view_key'], []);
 
         $this->assertTrue($result['counted']);
-        $this->assertSame(2, $result['view_count']);
+        $this->assertSame(2, CommunityVideoView::where('video_key', $video['view_key'])->count());
     }
 
     public function test_unknown_video_cannot_create_a_view(): void
