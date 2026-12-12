@@ -2706,6 +2706,15 @@ body.admin-cms-body[data-theme="royal"] {
     font-size: 0.6875rem;
 }
 
+.community-post-admin-card > summary .community-admin-video-views {
+    overflow: hidden;
+    color: var(--text-primary);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .community-post-admin-card[open] > summary {
     border-bottom: 1px solid var(--border-default);
     background: var(--community-soft);

@@ -70,6 +70,35 @@ class RoyalVideoPlaybackTest extends TestCase
         $this->get('/royals')->assertOk()->assertSee('Video completo')->assertDontSee('data-community-live-chat', false);
     }
 
+    public function test_only_the_cms_shows_individual_counts_for_linked_and_uploaded_videos(): void
+    {
+        $this->post->update(['metadata' => ['media_items' => [
+            'https://cdn.example.com/first.mp4',
+            'https://cdn.example.com/photo.jpg',
+            'https://cdn.example.com/unwatched.mp4',
+        ]]]);
+        $cms = route('admin.site-editor.show', ['page' => 'community']);
+        $this->get($cms)->assertRedirect(route('admin.login'));
+        $member = User::factory()->royal()->create();
+        $this->actingAs($member)->get($cms)->assertForbidden();
+
+        $videos = collect($this->get('/royals')->assertOk()->viewData('community')['posts'][0]['media_items'])
+            ->where('type', 'video')->values();
+        $this->assertCount(3, $videos);
+        $this->postJson($videos[0]['view_endpoint'])->assertExactJson(['status' => 'ok', 'counted' => true]);
+        $this->postJson($videos[2]['view_endpoint'])->assertExactJson(['status' => 'ok', 'counted' => true]);
+        $this->actingAs(User::factory()->royal()->create())
+            ->postJson($videos[2]['view_endpoint'])->assertExactJson(['status' => 'ok', 'counted' => true]);
+
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $this->actingAs($admin)->withSession(['admin_authenticated_at' => now()->timestamp])
+            ->get($cms)->assertOk()
+            ->assertSeeTextInOrder(['Royal backstage', 'Video 1', '1 vista', 'Video 2', '0 vistas', 'Video 3', '2 vistas', 'royal-test.mp4'])
+            ->assertDontSeeText('Video 4');
+        $this->get('/royals')->assertOk()->assertDontSeeText('2 vistas')->assertDontSee('data-video-view-count', false);
+        $this->getJson('/api/public-content/community')->assertOk()->assertDontSee('view_count', false);
+    }
+
     public function test_expired_membership_is_checked_again_on_each_media_request(): void
     {
         $user = User::factory()->royal()->create();

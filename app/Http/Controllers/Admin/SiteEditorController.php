@@ -12,6 +12,7 @@ use App\Models\EditorialContent;
 use App\Models\MediaAsset;
 use App\Models\SitePageSetting;
 use App\Models\User;
+use App\Services\Admin\CommunityVideoViews;
 use App\Services\Admin\VideoCatalogService;
 use App\Services\CmsPreviewContext;
 use App\Services\Commerce\ProductCatalog;
@@ -331,7 +332,10 @@ class SiteEditorController extends Controller
     {
         $posts = EditorialContent::query()
             ->where('type', ContentType::Post->value)
-            ->with(['mediaAssets', 'createdBy:id,name,email'])
+            ->with([
+                'mediaAssets' => fn ($query) => $query->orderBy('content_media_assets.sort_order'),
+                'createdBy:id,name,email',
+            ])
             ->orderByRaw("CASE status WHEN 'scheduled' THEN 0 WHEN 'published' THEN 1 WHEN 'draft' THEN 2 ELSE 3 END")
             ->latest()
             ->limit(100)
@@ -348,6 +352,7 @@ class SiteEditorController extends Controller
             'can_manage' => $request->user()?->canManageCommunityPosts() ?? false,
             'editor_email' => config('admin.community_editor_email'),
             'posts' => $posts,
+            'video_views' => app(CommunityVideoViews::class)->forPosts($posts),
             'comments' => $comments,
             'timezone' => config('admin.publishing_timezone', 'America/Panama'),
         ];
