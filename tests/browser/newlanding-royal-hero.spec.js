@@ -34,22 +34,16 @@ test('Royal Pass leads the page and navigation and merch still work without the 
     await expect(piece).toBeFocused();
 
     await page.getByRole('link', { name: 'Volver arriba' }).click();
-    if (page.viewportSize().width <= 900) {
-        await page.locator('.mobile-nav summary').click();
-        await page.locator('.mobile-nav').getByRole('link', { name: 'Royal Pass' }).click();
-        await expect(page.locator('.mobile-nav')).not.toHaveAttribute('open');
-        await expect(hero).toBeFocused();
-    } else {
-        await page.locator('.desktop-nav').getByRole('link', { name: 'Royal Pass' }).click();
-    }
-    await expect(page).toHaveURL(/#royal-pass$/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
-    expect(errors).toEqual([]);
 
-    await hero.getByRole('link', { name: 'Descubrir Royal Pass' }).click();
+    const mobile = page.viewportSize().width <= 900;
+    const nav = page.locator(mobile ? '.mobile-nav' : '.desktop-nav');
+    if (mobile) await nav.locator('summary').click();
+    await nav.getByRole('link', { name: 'Royal Pass', exact: true }).click();
     await expect(page).toHaveURL(/\/royals$/);
     await expect(page.getByRole('heading', { name: 'Más cerca de Reny', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Videos y novedades', exact: true })).toBeVisible();
+    expect(errors).toEqual([]);
 });
 
 test('Royal Pass and collection links work without JavaScript', async ({ browser, baseURL }, testInfo) => {

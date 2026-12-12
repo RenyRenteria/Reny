@@ -32,7 +32,7 @@ class HomePageTest extends TestCase
             $links = $xpath->query('//nav[@aria-label="'.$label.'"]/a');
             $this->assertCount(5, $links);
             $this->assertSame([
-                route('store'), route('shows'), '#royal-pass', route('music'), route('account.show'),
+                route('store'), route('shows'), route('royals'), route('music'), route('account.show'),
             ], array_map(fn ($link) => $link->getAttribute('href'), iterator_to_array($links)));
         }
     }
