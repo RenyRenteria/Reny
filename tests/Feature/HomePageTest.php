@@ -37,6 +37,20 @@ class HomePageTest extends TestCase
         }
     }
 
+    public function test_home_features_the_complete_album_after_the_collection(): void
+    {
+        $this->get('/')->assertOk()->assertSeeInOrder([
+            'id="coleccion"',
+            'Ver toda la tienda',
+            'id="album"',
+            'Take a bite',
+            'href="https://open.spotify.com/album/2PKVLO29avVXOQO6z8hVC3"',
+            'href="https://music.apple.com/pa/album/take-a-bite/6790568132"',
+            'href="https://www.youtube.com/playlist?list=OLAK5uy_nZ6mDrJnY2CkPRCVJFUm1Pw55YGXp9UVE"',
+            '<footer class="site-footer">',
+        ], false);
+    }
+
     public function test_home_is_indexable_and_preview_canonical_points_to_home(): void
     {
         $home = $this->get('/?utm_source=instagram')->assertOk()
@@ -76,6 +90,7 @@ class HomePageTest extends TestCase
         $this->get(route('admin.site-editor.preview', ['page' => 'home']))
             ->assertOk()
             ->assertSee('Más Reny.')
+            ->assertSee('Take a bite')
             ->assertSee('Vista previa privada de la portada')
             ->assertSee('<title>Reny Renteria</title>', false)
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive')
