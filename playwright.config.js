@@ -16,7 +16,13 @@ export default defineConfig({
         use: { browserName: 'chromium', viewport: { width, height: 900 } },
     })),
     webServer: {
-        command: 'php artisan serve --host=127.0.0.1 --port=8000',
+        command: 'php artisan serve --host=127.0.0.1 --port=8000 --no-reload',
+        // Exercise the default storefront without contacting a payment provider.
+        env: {
+            PAYPAL_BASE_URL: 'http://127.0.0.1:1',
+            PAYPAL_CLIENT_ID: 'browser-fixture',
+            PAYPAL_CLIENT_SECRET: 'browser-fixture',
+        },
         url: 'http://127.0.0.1:8000',
         reuseExistingServer: !process.env.CI,
     },

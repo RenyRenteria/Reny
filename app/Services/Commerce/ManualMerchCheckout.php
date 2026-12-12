@@ -15,7 +15,10 @@ class ManualMerchCheckout
 {
     public function available(?array $piece = null): bool
     {
-        return config('manual_merch.enabled') && $this->shipping() !== null
+        return config('manual_merch.enabled')
+            && filled(config('services.paypal.client_id'))
+            && filled(config('services.paypal.client_secret'))
+            && $this->shipping() !== null
             && ($piece === null || $this->destinations($piece) !== []);
     }
 

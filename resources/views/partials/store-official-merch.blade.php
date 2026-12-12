@@ -34,11 +34,7 @@
                     <h3>{{ $piece['name'] }}</h3>
                     <p class="store-collection-price">US${{ $piece['price'] }} <span>USD</span></p>
                     @include('partials.official-merch-sizes', ['piece' => $piece, 'detailClass' => 'store-collection-sizes'])
-                    @if ($checkoutLinks->has($piece['code']))
-                        <a class="store-collection-buy" href="{{ $checkoutLinks[$piece['code']] }}" aria-label="Comprar {{ $piece['name'] }}">Comprar <span aria-hidden="true">↗</span></a>
-                    @else
-                        <p class="store-collection-availability">Próximamente</p>
-                    @endif
+                    @include('partials.official-merch-action', ['piece' => $piece, 'actionClass' => 'store-collection-buy'])
                 </article>
             </li>
         @endforeach

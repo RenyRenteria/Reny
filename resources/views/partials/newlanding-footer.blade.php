@@ -33,8 +33,8 @@
             <p>Si ya eres miembro, entra a <a href="{{ route('royals') }}">Royals</a> con tu cuenta. También puedes <a href="{{ route('store.checkout', ['product' => 'royal']) }}">conocer el Royal Pass</a>.</p>
           </details>
           <details class="footer-faq">
-            <summary>Ya puedo comprar esta colección?</summary>
-            <p>Las camisetas, hoodies, chaqueta, gorra y Dragon Wing Sneaker están en presentación y todavía no se pueden comprar. Consulta los demás productos disponibles en <a href="{{ route('store') }}">Shop</a>.</p>
+            <summary>Cómo compro una pieza de la colección?</summary>
+            <p>En <a href="{{ route('merch') }}">Merch</a>, elige Comprar, selecciona tu talla y confirma el total antes de pagar con PayPal. Si la pieza dice Consultar, escríbenos con tu talla y destino.</p>
           </details>
           <details class="footer-faq">
             <summary>Necesito ayuda con una compra</summary>

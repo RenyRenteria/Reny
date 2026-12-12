@@ -44,7 +44,22 @@ test('merch image links work without JavaScript', async ({ browser, baseURL }) =
     const page = await context.newPage();
     await page.goto(`${baseURL}/store`);
     await expect(page.locator('[data-official-product="GORRA-DRAGON-GRIS"] [data-merch-sizes]')).toHaveText('Talla: M');
-    await page.locator('[data-official-product="DRAGON-WING"] a').click();
+    await page.locator('[data-official-product="DRAGON-WING"] [data-store-merch-image]').click();
     await expect(page).toHaveURL(/dragon-wing\/catalog-1536.webp$/);
     await context.close();
+});
+
+test('the seven rated designs open manual PayPal checkout and Wing links to contact', async ({ page }) => {
+    for (const path of ['/', '/newlanding', '/store', '/merch']) {
+        await page.goto(path);
+        const collection = page.locator('#coleccion');
+        await expect(collection).not.toContainText('Próximamente');
+        await expect(collection.getByRole('link', { name: /^Comprar / })).toHaveCount(7);
+        await expect(collection.getByRole('link', { name: 'Consultar Dragon Wing Sneaker' })).toHaveAttribute('href', /\/contacto$/);
+        await collection.getByRole('link', { name: 'Comprar Camiseta Marfil vivo' }).click();
+        await expect(page).toHaveURL(/\/store\/checkout\/merch-V3-T07$/);
+        await expect(page.locator('[data-shipping-form]')).toBeVisible();
+        await page.locator('select[name="country"]').selectOption('PA');
+        await expect(page.locator('[data-standard-rates]')).toContainText('$11.92');
+    }
 });

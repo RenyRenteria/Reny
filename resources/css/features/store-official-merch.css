@@ -2,12 +2,28 @@
     color: var(--home-cream);
 }
 
+.store-collection-grid article {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.store-collection-grid article > :nth-last-child(2) {
+    margin-bottom: 0.75rem;
+}
+
+.store-collection-buy.is-inquiry {
+    background: transparent;
+    color: #28231d;
+    border: 1px solid currentColor;
+}
+
 .store-collection-buy {
     display: flex;
     align-items: center;
     justify-content: space-between;
     min-height: 44px;
-    margin-top: 0.75rem;
+    margin-top: auto;
     padding: 0.5rem 0.75rem;
     background: #28231d;
     color: #f4f0e8;
@@ -93,7 +109,6 @@
 }
 
 .store-collection-price span,
-.store-collection-availability,
 .store-collection-note {
     color: #665f54;
     font-size: 0.8rem;

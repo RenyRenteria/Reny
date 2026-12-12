@@ -98,6 +98,34 @@ class ManualMerchCheckoutTest extends TestCase
         $this->postJson('/checkout/merch/V3-T07/quote', $this->address())->assertNotFound();
     }
 
+    public function test_standard_storefront_only_offers_real_checkouts_and_keeps_unpriced_items_contactable(): void
+    {
+        config(['manual_merch.shipping_mode' => 'yoycol_standard']);
+        foreach (['/', '/newlanding', '/store', '/merch'] as $path) {
+            $response = $this->get($path)->assertOk()->assertDontSee('todavía no se pueden comprar')
+                ->assertSee('Consultar Dragon Wing Sneaker')
+                ->assertDontSee('/store/checkout/merch-DRAGON-WING');
+            foreach (config('official_merch.products') as $piece) {
+                $response->assertSee('aria-label="Comprar '.$piece['name'].'"', false)
+                    ->assertSee(route('store.checkout', 'merch-'.$piece['code']));
+            }
+        }
+        Http::assertNothingSent();
+    }
+
+    public function test_missing_paypal_settings_close_the_catalog_direct_links_and_quotes(): void
+    {
+        foreach (['client_id', 'client_secret'] as $field) {
+            config(["services.paypal.{$field}" => '']);
+            $this->get('/merch')->assertOk()->assertDontSee('/store/checkout/merch-')->assertSee('Consultar Camiseta Marfil vivo');
+            $this->get('/store/checkout/merch-V3-T07')->assertNotFound();
+            $this->postJson('/checkout/merch/V3-T07/quote', $this->address())->assertNotFound();
+            config(["services.paypal.{$field}" => 'test']);
+        }
+        $this->assertDatabaseCount('manual_merch_checkouts', 0);
+        Http::assertNothingSent();
+    }
+
     public function test_standard_shipping_uses_only_verified_bases_and_destinations(): void
     {
         config(['manual_merch.shipping_mode' => 'yoycol_standard']);
