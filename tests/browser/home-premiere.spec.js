@@ -19,6 +19,27 @@ test('homepage keeps its canonical, assets and page view analytics', async ({ pa
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
 });
 
+test('the featured album keeps its cover square and all three streaming links accessible', async ({ page }) => {
+    await page.goto('/');
+    const album = page.getByRole('region', { name: 'Take a bite' });
+    const cover = album.getByRole('img', { name: 'Portada de Take a bite de Reny Renteria' });
+    await cover.scrollIntoViewIfNeeded();
+    await expect.poll(() => cover.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
+    const { width, height } = await cover.boundingBox();
+    expect(Math.abs(width - height)).toBeLessThan(1);
+
+    await page.getByRole('link', { name: 'Ver toda la tienda' }).focus();
+    for (const name of ['Spotify', 'Apple Music', 'YouTube']) {
+        const link = album.getByRole('link', { name, exact: true });
+        await page.keyboard.press('Tab');
+        await expect(link).toBeFocused();
+        await expect(link).toHaveAttribute('target', '_blank');
+        await expect(link).toHaveAttribute('rel', /noopener/);
+        expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(48);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+});
+
 test('returning home from the app reloads the campaign and its interactions', async ({ page }) => {
     await page.goto('/music');
     await page.locator('.site-header .site-signature').click();
