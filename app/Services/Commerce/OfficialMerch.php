@@ -15,6 +15,16 @@ class OfficialMerch
 
     public function checkoutLinks(): Collection
     {
+        if (config('manual_merch.enabled')) {
+            if (! app(ManualMerchCheckout::class)->available()) {
+                return collect();
+            }
+
+            return $this->pieces()->mapWithKeys(fn (array $piece): array => [
+                $piece['code'] => route('store.checkout', 'merch-'.$piece['code']),
+            ]);
+        }
+
         if (! config('yoycol.enabled')) {
             return collect();
         }
@@ -24,5 +34,41 @@ class OfficialMerch
             ->mapWithKeys(fn (YoycolProduct $product): array => [
                 $product->official_code => route('store.checkout', $product->productKey()),
             ]);
+    }
+
+    public function manualProduct(string $code): ?array
+    {
+        $piece = $this->pieces()->get($code);
+        if (! $piece || ! app(ManualMerchCheckout::class)->available()) {
+            return null;
+        }
+
+        return [
+            'key' => 'merch-'.$code,
+            'title' => $piece['name'],
+            'amount_cents' => $piece['price'] * 100,
+            'currency' => 'USD',
+            'kind' => 'physical',
+            'unlock_type' => null,
+            'source_type' => 'manual_merch',
+            'source_id' => $code,
+            'image_url' => asset('newlanding-assets/merch/'.($code === 'DRAGON-WING' ? '' : 'official/').$piece['image'].'-768.webp'),
+            'sizes' => $code === 'DRAGON-WING'
+                ? array_map(fn (int $size): string => 'US'.$size, range(3, 13))
+                : config('official_merch.yoycol_bases.'.$piece['yoycol_base_code'].'.sizes'),
+        ];
+    }
+
+    public function shippingNote(): string
+    {
+        if (! app(ManualMerchCheckout::class)->available()) {
+            return 'Envío según tarifa de Yoycol para tu destino, calculado antes de pagar.';
+        }
+
+        return match (config('manual_merch.shipping_mode')) {
+            'separate' => 'Pagas el producto ahora. El envío se cotiza y cobra por separado antes del despacho; no está incluido.',
+            'included' => 'Envío incluido en el precio del producto.',
+            default => 'Envío de US$'.number_format(config('manual_merch.shipping_cents') / 100, 2).' por pedido, sumado antes de pagar.',
+        };
     }
 }

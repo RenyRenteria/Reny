@@ -25,6 +25,10 @@ class ProductCatalog
     {
         $productKey = trim($productKey);
 
+        if (str_starts_with($productKey, 'merch-')) {
+            return app(OfficialMerch::class)->manualProduct(substr($productKey, 6));
+        }
+
         if (str_starts_with($productKey, 'yoycol-')) {
             $product = config('yoycol.enabled') ? YoycolProduct::find(substr($productKey, 7)) : null;
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Commerce;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\User;
+use App\Services\Commerce\ManualMerchCheckout;
 use App\Services\Commerce\ProductCatalog;
 use App\Services\Commerce\TicketInventory;
 use App\Services\PayPalService;
@@ -33,6 +34,7 @@ class CheckoutController extends Controller
         private readonly ProductCatalog $products,
         private readonly TicketInventory $inventory,
         private readonly YoycolCheckout $yoycol,
+        private readonly ManualMerchCheckout $manualMerch,
     ) {}
 
     public function store(
@@ -51,6 +53,7 @@ class CheckoutController extends Controller
         $this->ensurePendingPayPalOrders($validated['paypal_order_id'], $pendingOrders);
         $user = $this->pendingOrdersUser($pendingOrders);
 
+        $this->manualMerch->beginCapture($pendingOrders);
         $this->yoycol->beginCapture($pendingOrders);
         $this->inventory->beginCapture($pendingOrders);
 
@@ -138,6 +141,7 @@ class CheckoutController extends Controller
         $pendingReference = 'PENDING-'.Str::upper(Str::random(20));
         $orders = DB::transaction(function () use ($checkoutTokenHash, $currency, $pendingReference, $products, $user, $validated, $request) {
             $products = $this->yoycol->prepare($request, $products, $validated, paypal: true);
+            $products = $this->manualMerch->prepare($request, $products, $validated, paypal: true);
             $this->inventory->reserve($products);
 
             return $products->map(function (array $product, int $index) use ($checkoutTokenHash, $currency, $pendingReference, $user, $validated) {
@@ -153,13 +157,14 @@ class CheckoutController extends Controller
                     'metadata' => $this->orderMetadata($product, $validated, $checkoutTokenHash, paypal: true),
                 ]);
                 $this->yoycol->attach($pendingOrder, $product);
+                $this->manualMerch->attach($pendingOrder, $product);
 
                 return $pendingOrder;
             });
         });
 
         try {
-            $delivery = $this->yoycol->paypalDelivery($orders);
+            $delivery = $this->manualMerch->paypalDelivery($orders) ?? $this->yoycol->paypalDelivery($orders);
             $order = $payPal->createOrder(
                 $orders->sum('amount_cents'),
                 $currency,
@@ -259,6 +264,7 @@ class CheckoutController extends Controller
 
         $orders = DB::transaction(function () use ($checkoutTokenHash, $currency, $products, $reference, $royalPass, $user, $validated, $request) {
             $products = $this->yoycol->prepare($request, $products, $validated, paypal: false);
+            $products = $this->manualMerch->prepare($request, $products, $validated, paypal: false);
             $this->inventory->reserve($products);
 
             return $products->map(function (array $product, int $index) use ($checkoutTokenHash, $currency, $reference, $royalPass, $user, $validated) {
@@ -322,6 +328,7 @@ class CheckoutController extends Controller
             'product_keys.*' => ['required', 'string', 'max:120', 'regex:/^[A-Za-z0-9._-]+$/'],
             'currency' => ['nullable', 'string', 'size:3'],
             'yoycol_quote_id' => ['sometimes', 'uuid'],
+            'manual_merch_quote_id' => ['sometimes', 'uuid'],
             'analytics_session_id' => ['nullable', 'string', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
             'customer_name' => [$requireCustomerDetails ? 'required' : 'sometimes', 'string', 'max:120'],
             'customer_email' => [$requireCustomerDetails ? 'required' : 'sometimes', 'email', 'max:255'],
@@ -359,6 +366,16 @@ class CheckoutController extends Controller
                 'quantity' => $product['yoycol']['quantity'],
                 'subtotal_cents' => $product['yoycol']['subtotal_cents'],
                 'shipping_cents' => $product['yoycol']['shipping']['amount_cents'],
+            ];
+        }
+
+        if (isset($product['manual_merch'])) {
+            $snapshot = $product['manual_merch'];
+            $metadata['merch'] = [
+                'fulfillment' => 'manual', 'variant' => $snapshot['variant'],
+                'quantity' => $snapshot['quantity'], 'subtotal_cents' => $snapshot['subtotal_cents'],
+                'shipping_cents' => $snapshot['shipping']['amount_cents'],
+                'shipping_mode' => $snapshot['shipping']['code'],
             ];
         }
 

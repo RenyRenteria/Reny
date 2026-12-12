@@ -1,6 +1,8 @@
 <?php
 
+use App\Models\Order;
 use App\Models\User;
+use App\Services\Commerce\ManualMerchPaymentRecovery;
 use App\Services\Media\BackfillCommunityVideoThumbnails;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -110,5 +112,15 @@ Artisan::command('admin:provision
 })->purpose('Create or promote an admin CMS account without committing credentials');
 
 Schedule::command('yoycol:sync')->everyMinute()->withoutOverlapping(30);
+Artisan::command('merch:recover-payments', function (ManualMerchPaymentRecovery $recovery): void {
+    Order::whereHas('manualMerchCheckout')->where('provider', 'paypal')
+        ->whereIn('status', ['pending', 'payment_review'])->where('metadata->checkout->capture_started', true)
+        ->chunkById(100, function ($orders) use ($recovery): void {
+            foreach ($orders as $order) {
+                $recovery->recover($order);
+            }
+        });
+})->purpose('Reconcile manual merch payments through read-only PayPal lookups');
+Schedule::command('merch:recover-payments')->everyMinute()->withoutOverlapping(30);
 Schedule::command('yoycol:sync --catalog')->hourly()->withoutOverlapping(60);
 Schedule::command('royal:prepare-previews')->everyFiveMinutes()->withoutOverlapping(60)->runInBackground();

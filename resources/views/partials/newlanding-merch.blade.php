@@ -70,7 +70,7 @@
         </article>
       </li>
     </ol>
-    <p class="collection-note">Envío según tarifa de Yoycol para tu destino, calculado antes de pagar. Impuestos de importación aparte, si aplican.</p>
+    <p class="collection-note">{{ app(\App\Services\Commerce\OfficialMerch::class)->shippingNote() }} Impuestos de importación aparte, si aplican.</p>
     <footer class="merch-footer">
       <p>Un poco de Reny.<br><span>Mucho de ti.</span></p>
       <a class="primary merch-shop-all" href="{{ route('store') }}">Ver toda la tienda <span aria-hidden="true">↗</span></a>
@@ -105,7 +105,7 @@
         <h3 id="dragon-title">Dragon Wing Sneaker</h3>
         <p class="dragon-tagline">Un poco de Reny. Mucho de ti.</p>
         <p class="dragon-price">US${{ $dragonWing['price'] }} <span>USD</span></p>
-        <p class="dragon-muted">Precio del producto. Envío según tarifa de Yoycol para tu destino, calculado antes de pagar.</p>
+        <p class="dragon-muted">Precio del producto. {{ app(\App\Services\Commerce\OfficialMerch::class)->shippingNote() }}</p>
         <fieldset class="dragon-sizes" aria-describedby="dragon-availability">
           <legend>Talla US <span>US3–US13</span></legend>
           <div>
