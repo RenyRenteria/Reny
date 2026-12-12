@@ -29,7 +29,8 @@ test('Dragon Wing shows five photos and selectable sizes without opening sales',
         await page.getByText(size, { exact: true }).click();
         await expect(page.getByRole('radio', { name: size, exact: true })).toBeChecked();
         await expect(page.getByRole('status')).toHaveText(`Talla ${size} seleccionada`);
-        await expect(page.getByRole('button', { name: 'Próximamente' })).toBeDisabled();
+        await expect(product.getByRole('link', { name: 'Consultar envío' })).toHaveAttribute('href', /\/contacto$/);
+        await expect(product.locator('a[href*="checkout"]')).toHaveCount(0);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
     expect(errors).toEqual([]);
@@ -83,7 +84,7 @@ test('without JavaScript the shoe card keeps its price and opens the approved ca
     try {
         await page.goto(`${baseURL}/newlanding`);
         await expect(page.locator('[data-product-code="DRAGON-WING"]')).toContainText('US$179');
-        await expect(page.locator('[data-product-code="DRAGON-WING"]')).toContainText('Próximamente');
+        await expect(page.locator('[data-product-code="DRAGON-WING"]')).toContainText('Consultar');
         await page.locator('[data-dragon-details]').click();
         await expect(page).toHaveURL(/catalog-1536\.webp$/);
     } finally {

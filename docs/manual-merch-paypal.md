@@ -47,16 +47,24 @@ postal codes or include import duties.
 
 Seven designs have rates across 147 destinations. China has no Standard rate
 for these bases. Dragon Wing needs a confirmed base and rates before sales
-can open for it. Missing combinations remain unavailable, including direct
-checkout requests. Manual fulfillment does not use the supplier API.
+can open for it. Products without rates offer **Consultar** on the card and a link to
+contact the team. Their direct checkout and quote URLs remain closed. Manual fulfillment does not use the supplier API.
 
 ## Activation in Laravel Forge
 
-1. Deploy the reviewed release using the site's normal deployment process.
-   Verify migrations, PayPal configuration, webhook and scheduler. Retain
-   `APP_KEY`. Test a purchase and refund in an isolated PayPal sandbox first.
-2. In [Forge → renyrenteria.com → Settings → Environment](https://laravel.com/forge/docs/sites/environment-variables)
-   update these entries, keeping all other values intact.
+With PayPal configured and supplier checkout off, the seven pieces with
+verified rates now offer **Comprar** by default. Missing or blank shipping mode
+selects `yoycol_standard`. No extra environment entries are required in this case.
+An explicit `MANUAL_MERCH_ENABLED=false` still pauses manual sales. Other shipping
+modes require explicit enablement. A missing PayPal client ID or secret, or an
+invalid shipping policy, keeps the manual checkout and quote endpoints closed.
+
+1. Check migrations, PayPal configuration, webhook and scheduler before launch.
+   Retain `APP_KEY`. Test a purchase and refund in an isolated PayPal sandbox first.
+   Deploy the reviewed release using the site's normal deployment process.
+2. If an existing setting pauses sales or enables supplier checkout, use
+   [Forge → renyrenteria.com → Settings → Environment](https://laravel.com/forge/docs/sites/environment-variables)
+   to select manual checkout explicitly. Keep all other values intact.
 
    ```dotenv
    YOYCOL_ENABLED=false
@@ -71,9 +79,8 @@ checkout requests. Manual fulfillment does not use the supplier API.
    Stop before approving a live payment. To pause sales, set both enabled
    flags to false and refresh the cache again.
 
-Sales default to disabled. The existing `included`, `separate` and `fixed`
-modes remain available for other policies. Only `fixed` reads
-`MANUAL_MERCH_SHIPPING_CENTS`.
+The existing `included`, `separate` and `fixed` modes remain available for other
+policies. Only `fixed` reads `MANUAL_MERCH_SHIPPING_CENTS`.
 
 ## Validation, December 12
 

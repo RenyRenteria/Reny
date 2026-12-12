@@ -41,7 +41,8 @@ class OfficialMerchSizesTest extends TestCase
                 $this->assertNotNull($card);
                 $sizeText = $xpath->query('.//*[@data-merch-sizes]', $card)->item(0);
                 $this->assertSame($sizes, trim($sizeText->textContent));
-                $this->assertStringContainsString('Próximamente', $card->textContent);
+                $this->assertStringNotContainsString('Próximamente', $card->textContent);
+                $this->assertStringContainsString('Consultar', $card->textContent);
                 $this->assertSame(0, $xpath->query('.//*[@data-buy or @data-buy-url]', $card)->length);
                 if ($code === 'V3-J09') {
                     $this->assertStringContainsString('Forro interior naranja', $card->textContent);

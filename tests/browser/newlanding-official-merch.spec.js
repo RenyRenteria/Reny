@@ -25,10 +25,11 @@ test('official designs display approved prices and open their own image with foc
         const card = page.getByRole('article', { name, exact: true });
         await card.scrollIntoViewIfNeeded();
         await expect(card.locator('.collection-price')).toHaveText(`${price} USD`);
-        await expect(card).toContainText('Próximamente');
+        await expect(card).not.toContainText('Próximamente');
+        await expect(card.getByRole('link', { name: 'Comprar ' + name })).toHaveAttribute('href', /\/store\/checkout\/merch-/);
         const image = card.locator('img');
         await expect.poll(() => image.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
-        const link = card.getByRole('link');
+        const link = card.getByRole('link', { name: 'Ampliar diseño de ' + name });
         await link.focus();
         await page.keyboard.press('Enter');
         await expect(dialog).toBeVisible();

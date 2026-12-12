@@ -32,8 +32,9 @@ class NewLandingTest extends TestCase
                 $this->assertStringContainsString($text, $piece->textContent);
             }
             unset($expected[$code]);
-            $this->assertStringContainsString('Próximamente', $piece->textContent);
-            $links = $xpath->query('.//a', $piece);
+            $this->assertStringNotContainsString('Próximamente', $piece->textContent);
+            $this->assertSame(route('contacto'), $xpath->query('.//a[contains(., "Consultar")]', $piece)->item(0)->getAttribute('href'));
+            $links = $xpath->query('.//a[@data-merch-enlarge]', $piece);
             $this->assertSame(1, $links->length);
             $link = $links->item(0);
             $this->assertTrue($link->hasAttribute('data-merch-enlarge'));
@@ -59,7 +60,8 @@ class NewLandingTest extends TestCase
             ->assertSee('US$179')
             ->assertSee('US3–US13')
             ->assertSee('Envío según tarifa de Yoycol para tu destino, calculado antes de pagar.')
-            ->assertSee('Compra aún no disponible.')
+            ->assertSee('Consultar envío')
+            ->assertDontSee('todavía no se pueden comprar')
             ->assertDontSee('Nueve piezas')
             ->assertDontSee('nueve piezas')
             ->assertDontSee('Fotografía, piezas y nombres provisionales')
@@ -82,7 +84,7 @@ class NewLandingTest extends TestCase
         $this->assertSame(array_map(fn ($size) => 'US'.$size, range(3, 13)), array_map(
             fn ($input) => $input->getAttribute('value'), iterator_to_array($sizes)
         ));
-        $this->assertSame(1, $xpath->query('//button[@disabled and contains(@class, "dragon-buy")]')->length);
+        $this->assertSame(route('contacto'), $xpath->query('//a[contains(@class, "dragon-buy")]')->item(0)->getAttribute('href'));
         $photos = $xpath->query('//a[@data-dragon-photo]');
         $this->assertSame(5, $photos->length);
         foreach ($photos as $photo) {
