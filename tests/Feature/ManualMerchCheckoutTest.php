@@ -98,6 +98,76 @@ class ManualMerchCheckoutTest extends TestCase
         $this->postJson('/checkout/merch/V3-T07/quote', $this->address())->assertNotFound();
     }
 
+    public function test_standard_shipping_uses_only_verified_bases_and_destinations(): void
+    {
+        config(['manual_merch.shipping_mode' => 'yoycol_standard']);
+        $links = app(OfficialMerch::class)->checkoutLinks();
+        $this->assertCount(7, $links);
+        $this->get('/merch')->assertSee('El envío estándar de Yoycol')
+            ->assertSee('/store/checkout/merch-T02')->assertDontSee('/store/checkout/merch-DRAGON-WING');
+        $this->get('/store/checkout/merch-DRAGON-WING')->assertNotFound();
+        $this->postJson('/checkout/merch/DRAGON-WING/quote', $this->address())->assertNotFound();
+        $this->get('/store/checkout/merch-T02')->assertOk()->assertSee('Standard shipping')
+            ->assertSee('data-first="1192" data-additional="595"', false)->assertDontSee('value="CN"', false);
+
+        $request = $this->address();
+        foreach (['CN', 'ZZ'] as $country) {
+            $request['address']['country'] = $country;
+            $this->postJson('/checkout/merch/T02/quote', $request)->assertUnprocessable()->assertJsonValidationErrors('address.country');
+        }
+        config(['yoycol_standard.3MTXZB23.A area' => [1192, null]]);
+        $this->postJson('/checkout/merch/T02/quote', $this->address())->assertUnprocessable();
+        config(['yoycol_standard.3MTXZB23' => []]);
+        $this->assertCount(4, app(OfficialMerch::class)->checkoutLinks());
+        $this->assertDatabaseCount('manual_merch_checkouts', 0);
+        Http::assertNothingSent();
+    }
+
+    public function test_standard_rates_use_the_base_destination_and_quantity_in_cents(): void
+    {
+        config(['manual_merch.shipping_mode' => 'yoycol_standard']);
+        foreach ([
+            ['V3-T07', 'PA', 1, 1192], ['T02', 'US', 3, 1099 + 2 * 606],
+            ['V3-T02', 'GB', 2, 857 + 364], ['V3-H07', 'MX', 2, 2299 + 1723],
+            ['H07', 'AU', 1, 2008], ['V3-J09', 'CO', 10, 3953 + 9 * 2943],
+            ['GORRA-DRAGON-GRIS', 'CA', 2, 804 + 202],
+        ] as [$code, $country, $quantity, $shipping]) {
+            $request = $this->address();
+            $request['address']['country'] = $country;
+            $request['quantity'] = $quantity;
+            $this->postJson("/checkout/merch/{$code}/quote", $request)->assertOk()
+                ->assertJsonPath('shipping_cents', $shipping)->assertJsonPath('shipping_level', 'yoycol_standard');
+        }
+        Http::assertNothingSent();
+    }
+
+    public function test_standard_shipping_is_rechecked_before_sending_the_total_to_paypal(): void
+    {
+        config(['manual_merch.shipping_mode' => 'yoycol_standard']);
+        $id = $this->quote(['quantity' => 2, 'shipping_cents' => 1, 'amount_cents' => 1])
+            ->assertJsonPath('shipping_cents', 1787)->assertJsonPath('amount_cents', 9787)->json('quote_id');
+        $payload = [...$this->customer(), 'manual_merch_quote_id' => $id];
+        config(['yoycol_standard.3MTXZB23.A area' => [1192, 600]]);
+        $this->postJson('/checkout/paypal/orders', $payload)->assertUnprocessable()->assertJsonValidationErrors('shipping');
+        config(['yoycol_standard.3MTXZB23.A area' => null]);
+        $this->postJson('/checkout/paypal/orders', $payload)->assertUnprocessable();
+        $this->assertDatabaseCount('orders', 0);
+        Http::assertNothingSent();
+
+        config(['yoycol_standard.3MTXZB23.A area' => [1192, 595]]);
+        $this->fakePaypal('97.87');
+        $this->postJson('/checkout/paypal/orders', $payload)->assertOk();
+        Http::assertSent(fn ($r) => $r->url() === 'https://paypal.test/v2/checkout/orders'
+            && $r['purchase_units'][0]['amount']['value'] === '97.87'
+            && $r['purchase_units'][0]['amount']['breakdown']['item_total']['value'] === '80.00'
+            && $r['purchase_units'][0]['amount']['breakdown']['shipping']['value'] === '17.87'
+            && $r['purchase_units'][0]['shipping']['address']['country_code'] === 'PA');
+        $this->postJson('/checkout/paypal', [...$payload, 'paypal_order_id' => 'PAYPAL-MANUAL'])->assertOk();
+        $this->assertSame(1787, Order::sole()->metadata['merch']['shipping_cents']);
+        $this->assertDatabaseCount('yoycol_fulfillments', 0);
+        Http::assertNotSent(fn ($r) => ! str_starts_with($r->url(), 'https://paypal.test/'));
+    }
+
     public function test_only_current_session_can_use_a_quote_once_for_its_original_product(): void
     {
         $this->fakePaypal();

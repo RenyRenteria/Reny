@@ -16,13 +16,12 @@ class OfficialMerch
     public function checkoutLinks(): Collection
     {
         if (config('manual_merch.enabled')) {
-            if (! app(ManualMerchCheckout::class)->available()) {
-                return collect();
-            }
+            $checkout = app(ManualMerchCheckout::class);
 
-            return $this->pieces()->mapWithKeys(fn (array $piece): array => [
-                $piece['code'] => route('store.checkout', 'merch-'.$piece['code']),
-            ]);
+            return $this->pieces()->filter(fn (array $piece): bool => $checkout->available($piece))
+                ->mapWithKeys(fn (array $piece): array => [
+                    $piece['code'] => route('store.checkout', 'merch-'.$piece['code']),
+                ]);
         }
 
         if (! config('yoycol.enabled')) {
@@ -39,7 +38,7 @@ class OfficialMerch
     public function manualProduct(string $code): ?array
     {
         $piece = $this->pieces()->get($code);
-        if (! $piece || ! app(ManualMerchCheckout::class)->available()) {
+        if (! $piece || ! app(ManualMerchCheckout::class)->available($piece)) {
             return null;
         }
 
@@ -52,6 +51,7 @@ class OfficialMerch
             'unlock_type' => null,
             'source_type' => 'manual_merch',
             'source_id' => $code,
+            'yoycol_base_code' => $piece['yoycol_base_code'] ?? null,
             'image_url' => asset('newlanding-assets/merch/'.($code === 'DRAGON-WING' ? '' : 'official/').$piece['image'].'-768.webp'),
             'sizes' => $code === 'DRAGON-WING'
                 ? array_map(fn (int $size): string => 'US'.$size, range(3, 13))
@@ -66,6 +66,7 @@ class OfficialMerch
         }
 
         return match (config('manual_merch.shipping_mode')) {
+            'yoycol_standard' => 'El envío estándar de Yoycol se suma antes de pagar según la pieza, el destino y la cantidad.',
             'separate' => 'Pagas el producto ahora. El envío se cotiza y cobra por separado antes del despacho; no está incluido.',
             'included' => 'Envío incluido en el precio del producto.',
             default => 'Envío de US$'.number_format(config('manual_merch.shipping_cents') / 100, 2).' por pedido, sumado antes de pagar.',

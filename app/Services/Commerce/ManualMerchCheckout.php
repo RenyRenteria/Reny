@@ -13,9 +13,10 @@ use Illuminate\Validation\ValidationException;
 
 class ManualMerchCheckout
 {
-    public function available(): bool
+    public function available(?array $piece = null): bool
     {
-        return config('manual_merch.enabled') && $this->shipping() !== null;
+        return config('manual_merch.enabled') && $this->shipping() !== null
+            && ($piece === null || $this->destinations($piece) !== []);
     }
 
     public function shipping(): ?array
@@ -24,6 +25,8 @@ class ManualMerchCheckout
         $cents = config('manual_merch.shipping_cents');
 
         return match ($mode) {
+            'yoycol_standard' => ['code' => $mode, 'name' => 'Standard shipping',
+                'description' => 'Standard shipping is added to your PayPal total based on the item, destination and quantity.'],
             'included' => ['code' => $mode, 'name' => 'Shipping included', 'amount_cents' => 0,
                 'description' => 'Shipping is included in the product price.'],
             'separate' => ['code' => $mode, 'name' => 'Shipping paid separately', 'amount_cents' => 0,
@@ -33,6 +36,40 @@ class ManualMerchCheckout
                     'description' => 'Flat shipping charge per order.'] : null,
             default => null,
         };
+    }
+
+    public function destinations(array $piece): array
+    {
+        $countries = config('yoycol.countries');
+        if (config('manual_merch.shipping_mode') !== 'yoycol_standard') {
+            return $countries;
+        }
+
+        $rates = config('yoycol_standard')[$piece['yoycol_base_code'] ?? ''] ?? [];
+        $destinations = [];
+        foreach ($countries as $code => $country) {
+            $rate = $rates[$country['region']] ?? null;
+            if (is_int($rate[0] ?? null) && $rate[0] > 0 && is_int($rate[1] ?? null) && $rate[1] > 0) {
+                $destinations[$code] = [...$country, 'first' => $rate[0], 'additional' => $rate[1]];
+            }
+        }
+
+        return $destinations;
+    }
+
+    private function shippingFor(array $product, string $country, int $quantity): array
+    {
+        $shipping = $this->shipping();
+        $destination = $this->destinations($product)[$country] ?? null;
+        if (! $destination || ! $shipping) {
+            throw ValidationException::withMessages(['address.country' => 'Shipping is unavailable for this destination.']);
+        }
+        if ($shipping['code'] === 'yoycol_standard') {
+            $shipping['amount_cents'] = $destination['first'] + ($quantity - 1) * $destination['additional'];
+            $shipping['description'] = 'Standard shipping to '.$destination['name'];
+        }
+
+        return $shipping;
     }
 
     public function quote(Request $request, string $code): array
@@ -48,14 +85,14 @@ class ManualMerchCheckout
             'address.lastName' => ['required', 'string', 'max:60'],
             'address.email' => ['required', 'email', 'max:255'],
             'address.phone' => ['required', 'string', 'regex:/^\+[1-9][0-9]{6,14}$/'],
-            'address.country' => ['required', Rule::in(array_keys(config('yoycol.countries')))],
+            'address.country' => ['required', 'string', Rule::in(array_keys(config('yoycol.countries')))],
             'address.province' => ['required', 'string', 'max:100'],
             'address.city' => ['required', 'string', 'max:100'],
             'address.address1' => ['required', 'string', 'max:200'],
             'address.address2' => ['nullable', 'string', 'max:200'],
             'address.zip' => ['required', 'string', 'max:20'],
         ]);
-        $shipping = $this->shipping();
+        $shipping = $this->shippingFor($product, $data['address']['country'], (int) $data['quantity']);
         $subtotal = $product['amount_cents'] * (int) $data['quantity'];
         $quote = Checkout::create([
             'id' => (string) Str::uuid(), 'product_code' => $code,
@@ -95,7 +132,7 @@ class ManualMerchCheckout
         $snapshot = $quote->snapshot;
         if ($snapshot['unit_price_cents'] !== $product['amount_cents']
             || ! in_array($snapshot['variant'], $product['sizes'], true)
-            || $snapshot['shipping'] !== $this->shipping()) {
+            || $snapshot['shipping'] !== $this->shippingFor($product, $snapshot['address']['country'], $snapshot['quantity'])) {
             throw ValidationException::withMessages(['shipping' => 'This product changed. Please confirm your total again.']);
         }
         $quote->update(['consumed_at' => now()]);

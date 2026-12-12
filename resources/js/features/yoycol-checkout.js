@@ -8,6 +8,19 @@ document.querySelectorAll('[data-yoycol-checkout]').forEach((root) => {
     const level = root.querySelector('[data-shipping-level]');
     const buttons = root.querySelector('[data-paypal-buttons]');
     const manual = root.dataset.quoteField === 'manual_merch_quote_id';
+    const rates = root.querySelector('[data-standard-rates]');
+    if (rates) {
+        const country = form.elements.country;
+        const prompt = rates.textContent;
+        const showRates = () => {
+            const { first, additional } = country.selectedOptions[0].dataset;
+            rates.textContent = first && additional
+                ? `Standard shipping: ${money(first)} for the first item + ${money(additional)} for each additional item.`
+                : prompt;
+        };
+        country.addEventListener('change', showRates);
+        showRates();
+    }
     const confirmText = manual ? 'Confirm delivery details to update your total.' : 'Calculate shipping to update your total.';
     let quote = null;
     let generation = 0;

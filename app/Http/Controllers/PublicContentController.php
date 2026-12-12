@@ -106,9 +106,12 @@ class PublicContentController extends Controller
         abort_unless($catalogProduct, 404);
 
         if ($catalogProduct['source_type'] === 'manual_merch') {
+            $checkout = app(ManualMerchCheckout::class);
+
             return view('merch.checkout', [
                 'product' => $catalogProduct,
-                'shipping' => app(ManualMerchCheckout::class)->shipping(),
+                'shipping' => $checkout->shipping(),
+                'destinations' => $checkout->destinations($catalogProduct),
             ]);
         }
 

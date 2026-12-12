@@ -2,7 +2,7 @@
 
 return [
     'enabled' => env('MANUAL_MERCH_ENABLED', false),
-    // Set only after the merchant confirms how shipping will be charged.
+    // Explicit opt-in. The yoycol_standard rate card is independent of supplier checkout.
     'shipping_mode' => env('MANUAL_MERCH_SHIPPING_MODE'),
     'shipping_cents' => env('MANUAL_MERCH_SHIPPING_CENTS'),
     'quote_minutes' => 15,
