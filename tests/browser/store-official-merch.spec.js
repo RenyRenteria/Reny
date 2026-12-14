@@ -63,7 +63,9 @@ test('merch details, checkout and image links work without JavaScript', async ({
     await page.goto(baseURL + '/store');
     await page.getByRole('link', { name: 'Comprar Dragon Wing Sneaker' }).click();
     await expect(page).toHaveURL(/\/store\/checkout\/merch-DRAGON-WING$/);
-    await expect(page.locator('noscript')).toContainText('Activa JavaScript');
+    const notice = page.locator('noscript');
+    await expect(notice).toBeVisible();
+    await expect(notice).toContainText('Activa JavaScript', { useInnerText: true });
     await page.locator('[data-store-merch-image]').click();
     await expect(page).toHaveURL(/dragon-wing\/catalog-1536.webp$/);
     await context.close();
