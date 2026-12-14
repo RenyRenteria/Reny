@@ -61,6 +61,8 @@ php artisan community:generate-video-thumbnails
 php artisan storage:link
 php artisan optimize:clear
 php artisan optimize
+php artisan royal:prepare-previews
+php artisan queue:restart
 ```
 
 `php artisan storage:link` is required anywhere public app-server media URLs are served, including QA smoke environments. Without the `public/storage` symlink, public media records can be created successfully while their URLs return `403` or `404`.
@@ -72,8 +74,11 @@ Community videos are limited to 1 GB each by the browser and Laravel. The versio
 After the first deploy, configure a queue worker in Forge:
 
 ```bash
-php artisan queue:work --sleep=3 --tries=3 --max-time=3600
+php artisan queue:work database --sleep=3 --tries=3 --timeout=75 --max-time=3600
 ```
+
+Run the Laravel scheduler every minute. Keep `DB_QUEUE_RETRY_AFTER` above 75
+seconds. The worker, scheduler and web app must share private storage and cache.
 
 ## Google Analytics
 
@@ -117,8 +122,14 @@ media together before deployment. The public and private disks must differ and b
 local app-server disks. Keep private storage outside the web root. The migration
 can resume after an interrupted move when the private copy matches its checksum.
 It intentionally does not make originals public on rollback. New uploads and
-replacement uploads stay private. FFmpeg creates and caches the preview on first
-play; a generation failure returns 503, never the full video. Existing external
+replacement uploads stay private. Uploads queue FFmpeg after commit. Run
+`php artisan royal:prepare-previews` before switching traffic and check that
+the failure count is zero. The scheduler repeats this check every five minutes.
+If a prepared file is missing, the player gets a temporary 503 and checks
+readiness with HEAD. After the response, Laravel starts the same preparation
+job in a separate PHP process, at most once per source per 90 seconds. This
+requires PHP CLI and FFmpeg on the web host. A failed preparation never
+returns the original to a visitor without a pass. Existing external
 video embeds are member-only; upload the source file in the post editor to offer
 a protected 15-second preview. Live chat is removed from this page; existing chat
 records and dedicated API routes are retained.
