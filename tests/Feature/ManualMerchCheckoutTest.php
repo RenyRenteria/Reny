@@ -101,15 +101,15 @@ class ManualMerchCheckoutTest extends TestCase
         $this->postJson('/checkout/merch/V3-T07/quote', $this->address())->assertNotFound();
     }
 
-    public function test_standard_storefront_only_offers_real_checkouts_and_keeps_unpriced_items_contactable(): void
+    public function test_standard_storefront_offers_the_same_eight_checkouts_on_every_page(): void
     {
         config(['manual_merch.shipping_mode' => 'yoycol_standard']);
         foreach (['/', '/newlanding', '/store', '/merch'] as $path) {
             $response = $this->get($path)->assertOk()->assertDontSee('todavía no se pueden comprar')
-                ->assertSee('Consultar Dragon Wing Sneaker')
-                ->assertDontSee('/store/checkout/merch-DRAGON-WING');
-            foreach (config('official_merch.products') as $piece) {
-                $name = in_array($path, ['/store', '/merch'], true) ? str_replace('Hoodie ', 'Sudadera ', $piece['name']) : $piece['name'];
+                ->assertDontSee('Consultar Dragon Wing')->assertDontSee('Consultar envío')
+                ->assertSee('El envío de las zapatillas se cotiza y cobra aparte');
+            foreach (app(OfficialMerch::class)->pieces() as $piece) {
+                $name = str_replace('Hoodie ', 'Sudadera ', $piece['name']);
                 $response->assertSee('aria-label="Comprar '.$name.'"', false)
                     ->assertSee(route('store.checkout', 'merch-'.$piece['code']));
             }
@@ -123,6 +123,8 @@ class ManualMerchCheckoutTest extends TestCase
             config(["services.paypal.{$field}" => '']);
             $this->get('/merch')->assertOk()->assertDontSee('/store/checkout/merch-')->assertSee('Consultar Camiseta Marfil vivo');
             $this->get('/store/checkout/merch-V3-T07')->assertNotFound();
+            $this->get('/store/checkout/merch-DRAGON-WING')->assertNotFound();
+            $this->postJson('/checkout/merch/DRAGON-WING/quote', [...$this->address(), 'variant_id' => 'US3'])->assertNotFound();
             $this->postJson('/checkout/merch/V3-T07/quote', $this->address())->assertNotFound();
             config(["services.paypal.{$field}" => 'test']);
         }
@@ -134,11 +136,9 @@ class ManualMerchCheckoutTest extends TestCase
     {
         config(['manual_merch.shipping_mode' => 'yoycol_standard']);
         $links = app(OfficialMerch::class)->checkoutLinks();
-        $this->assertCount(7, $links);
+        $this->assertCount(8, $links);
         $this->get('/merch')->assertSee('El envío estándar de Yoycol')
-            ->assertSee('/store/checkout/merch-T02')->assertDontSee('/store/checkout/merch-DRAGON-WING');
-        $this->get('/store/checkout/merch-DRAGON-WING')->assertNotFound();
-        $this->postJson('/checkout/merch/DRAGON-WING/quote', $this->address())->assertNotFound();
+            ->assertSee('/store/checkout/merch-T02')->assertSee('/store/checkout/merch-DRAGON-WING');
         $this->get('/store/checkout/merch-T02')->assertOk()->assertSee('Envío estándar')
             ->assertSee('data-first="1192" data-additional="595"', false)->assertDontSee('value="CN"', false);
 
@@ -150,9 +150,43 @@ class ManualMerchCheckoutTest extends TestCase
         config(['yoycol_standard.3MTXZB23.A area' => [1192, null]]);
         $this->postJson('/checkout/merch/T02/quote', $this->address())->assertUnprocessable();
         config(['yoycol_standard.3MTXZB23' => []]);
-        $this->assertCount(4, app(OfficialMerch::class)->checkoutLinks());
+        $this->assertCount(5, app(OfficialMerch::class)->checkoutLinks());
+        $this->get('/store/checkout/merch-T02')->assertNotFound();
         $this->assertDatabaseCount('manual_merch_checkouts', 0);
         Http::assertNothingSent();
+    }
+
+    public function test_dragon_wing_charges_only_the_pairs_and_records_separate_shipping(): void
+    {
+        config(['manual_merch.shipping_mode' => 'yoycol_standard']);
+        $this->fakePaypal('358.00');
+        $this->get('/store/checkout/merch-DRAGON-WING?size=US13')->assertOk()
+            ->assertSee('data-shipping-mode="separate"', false)->assertSee('Total sin envío')
+            ->assertSee('value="US13" checked', false)->assertSee('El envío se cotiza y cobra por separado')
+            ->assertDontSee('El envío estándar')->assertDontSee('data-first=');
+        $this->get('/store/checkout/merch-DRAGON-WING?size=US14')->assertDontSee('checked', false);
+        $url = '/checkout/merch/DRAGON-WING/quote';
+        $request = [...$this->address(), 'variant_id' => 'US13', 'quantity' => 2];
+        foreach ([['variant_id' => 'US14'], ['variant_id' => 'M'], ['shipping_acknowledged' => false]] as $invalid) {
+            $this->postJson($url, [...$request, ...$invalid])->assertUnprocessable();
+        }
+        $quote = $this->postJson($url, [...$request, 'amount_cents' => 1, 'shipping_level' => 'included'])->assertOk()
+            ->assertJsonPath('shipping_level', 'separate')->assertJsonPath('shipping_cents', 0)
+            ->assertJsonPath('amount_cents', 35800)->assertJsonPath('shipping_label', 'Quoted and paid separately');
+        $payload = [...$this->customer(), 'product_keys' => ['merch-DRAGON-WING'], 'manual_merch_quote_id' => $quote->json('quote_id')];
+        config(['manual_merch.shipping_mode' => 'included']);
+        $this->postJson('/checkout/paypal/orders', $payload)->assertUnprocessable();
+        Http::assertNothingSent();
+        config(['manual_merch.shipping_mode' => 'yoycol_standard']);
+        $this->postJson('/checkout/paypal/orders', $payload)->assertOk();
+        Http::assertSent(fn ($r) => $r->url() === 'https://paypal.test/v2/checkout/orders'
+            && $r['purchase_units'][0]['amount']['value'] === '358.00'
+            && $r['purchase_units'][0]['items'][0]['name'] === 'Dragon Wing Sneaker · US13'
+            && $r['purchase_units'][0]['items'][0]['quantity'] === '2');
+        $this->postJson('/checkout/paypal', [...$payload, 'paypal_order_id' => 'PAYPAL-MANUAL'])->assertOk()
+            ->assertJsonPath('status', 'completed');
+        $this->assertSame('separate', Order::sole()->metadata['merch']['shipping_mode']);
+        $this->assertDatabaseCount('yoycol_fulfillments', 0);
     }
 
     public function test_standard_rates_use_the_base_destination_and_quantity_in_cents(): void
@@ -392,8 +426,8 @@ class ManualMerchCheckoutTest extends TestCase
                 $this->assertSame(count($base['sizes']), $xpath->query('//tr[@data-size]')->length);
             }
         }
-        $this->get('/merch/dragon-wing')->assertOk()->assertSee('Consultar envío')
-            ->assertSee(route('contacto'), false)->assertDontSee('data-quote-url')->assertDontSee('data-paypal-buttons');
+        $this->get('/merch/dragon-wing')->assertOk()->assertDontSee('Consultar envío')
+            ->assertSee('/store/checkout/merch-DRAGON-WING')->assertSee('Comprar');
         Http::assertNothingSent();
     }
 

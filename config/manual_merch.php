@@ -3,7 +3,7 @@
 $mode = env('MANUAL_MERCH_SHIPPING_MODE');
 $mode = blank($mode) ? 'yoycol_standard' : $mode;
 
-// Only the approved rate card opens automatically. Preserve an explicit pause
+// Only the standard catalog opens automatically. Preserve an explicit pause
 // and installations that already use the supplier checkout.
 $defaultEnabled = $mode === 'yoycol_standard' && ! env('YOYCOL_ENABLED', false);
 

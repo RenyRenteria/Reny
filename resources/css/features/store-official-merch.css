@@ -1,4 +1,4 @@
-.reny-site :is(#store, #merch).store-stage-main {
+.reny-site :is(#store, #merch).store-stage-main, .merch-inner {
     max-width: 1432px;
     padding: 36px clamp(20px, 5vw, 76px) 72px;
 }
@@ -21,11 +21,13 @@
     padding: 0;
     list-style: none;
 }
-.store-collection-grid article, .collection-card { height: 100%; }
-.collection-card { display: flex; flex-direction: column; gap: 4px; }
-.collection-card img, .piece-detail img { display: block; width: 100%; height: auto; border-radius: 10px; }
-.collection-card img { margin-bottom: 8px; }
-.collection-card h3 { font-size: clamp(18px, 1.7vw, 23px); flex: 1; }
+.store-collection-grid article, .collection-card { display: flex; flex-direction: column; gap: 4px; }
+.store-collection-grid article { height: 100%; }
+.collection-card { flex: 1; }
+.collection-preview { cursor: zoom-in; }
+.store-collection-grid img, .piece-detail img { display: block; width: 100%; height: auto; border-radius: 10px; }
+.store-collection-grid img { margin-bottom: 8px; }
+.collection-card h3 { letter-spacing: -.045em; font-size: clamp(18px, 1.7vw, 23px); flex: 1; }
 .collection-card strong { font-weight: 500; }
 .piece-button { min-height: 50px; padding: 0 18px; border-radius: 8px; font-weight: 500; background: var(--ink); color: white; }
 .collection-card .piece-button { margin-top: 5px; }
@@ -34,12 +36,12 @@
     .store-collection-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 700px) {
-    .reny-site :is(#store, #merch).store-stage-main { padding: 20px clamp(15px, 5vw, 24px) 48px; }
+    .reny-site :is(#store, #merch).store-stage-main, .merch-inner { padding: 20px clamp(15px, 5vw, 24px) 48px; }
     .store-collection h1 { font-size: clamp(34px, 10.6vw, 49px); margin-bottom: 12px; }
     .collection-categories { gap: clamp(20px, 8vw, 44px); margin-bottom: 24px; font-size: 15px; }
     .collection-categories a { padding: 0; }
     .store-collection-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 14px; margin-top: 20px; }
-    .collection-card { gap: 3px; }
+    .store-collection-grid article, .collection-card { gap: 3px; }
     .collection-card .piece-button { min-height: 46px; padding: 0 12px; font-size: 15px; }
     .collection-card h3 { font-size: clamp(16px, 4.65vw, 21px); }
 }

@@ -59,14 +59,17 @@ class OfficialMerch
         ];
     }
 
-    public function shippingNote(): string
+    public function shippingNote(?array $piece = null): string
     {
-        if (! app(ManualMerchCheckout::class)->available()) {
+        $checkout = app(ManualMerchCheckout::class);
+        if (! $checkout->available()) {
             return 'Envío según tarifa de Yoycol para tu destino, calculado antes de pagar.';
         }
 
-        return match (config('manual_merch.shipping_mode')) {
-            'yoycol_standard' => 'El envío estándar de Yoycol se suma antes de pagar según la pieza, el destino y la cantidad.',
+        return match ($checkout->shipping($piece)['code']) {
+            'yoycol_standard' => $piece === null
+                ? 'El envío estándar de Yoycol se suma antes de pagar, excepto en Dragon Wing. El envío de las zapatillas se cotiza y cobra aparte antes del despacho.'
+                : 'El envío estándar de Yoycol se suma antes de pagar según la pieza, el destino y la cantidad.',
             'separate' => 'Pagas el producto ahora. El envío se cotiza y cobra por separado antes del despacho; no está incluido.',
             'included' => 'Envío incluido en el precio del producto.',
             default => 'Envío de US$'.number_format(config('manual_merch.shipping_cents') / 100, 2).' por pedido, sumado antes de pagar.',

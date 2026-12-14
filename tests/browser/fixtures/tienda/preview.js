@@ -69,7 +69,7 @@ function showGuide() {
 }
 
 function updateEstimate() {
-    const [first, extra] = rates[current.base][countries[country.value]];
+    const [first, extra] = current.separate ? [0, 0] : rates[current.base][countries[country.value]];
     const shipping = first + (quantity - 1) * extra;
     const subtotal = current.cents * quantity;
     byId('count').textContent = quantity;
@@ -77,23 +77,22 @@ function updateEstimate() {
     byId('plus').disabled = quantity >= 10;
     byId('items').textContent = quantity + ' ' + current.name.split(' ')[0].toLowerCase() + (quantity > 1 ? 's' : '');
     byId('subtotal').textContent = money(subtotal);
-    byId('shipping').textContent = money(shipping);
+    byId('shippingLabel').textContent = current.separate ? 'Envío' : 'Envío estándar';
+    byId('shipping').textContent = current.separate ? 'Se paga aparte' : money(shipping);
+    byId('totalLabel').textContent = current.separate ? 'Total sin envío' : 'Total estimado';
     byId('total').textContent = money(subtotal + shipping);
 }
 
 function showPiece(id) {
     current = catalog[id];
-    const inquiry = !rates[current.base];
     byId('name').textContent = current.name;
     byId('price').textContent = 'US$' + current.cents / 100;
     byId('note').textContent = current.note;
     byId('photo').src = byId('foto-' + id).src;
     byId('photo').alt = current.name;
-    byId('photo').classList.toggle('shoe', inquiry);
-    byId('checkout').hidden = byId('benefit').hidden = inquiry;
-    byId('inquiry').hidden = byId('gallery').hidden = !inquiry;
+    byId('photo').classList.toggle('shoe', id === 'DRAGON-WING');
+    byId('gallery').hidden = id !== 'DRAGON-WING';
     byId('gallery').querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', 'false'));
-    if (inquiry) return;
 
     const single = current.sizes.length === 1;
     byId('sizeTitle').textContent = single ? 'Talla disponible' : 'Elige tu talla';
@@ -110,7 +109,7 @@ function showPiece(id) {
         return label;
     }));
     const options = Object.keys(countries)
-        .filter(code => rates[current.base][countries[code]])
+        .filter(code => current.separate || rates[current.base][countries[code]])
         .map(code => new Option(locationNames.of(code), code))
         .sort((a, b) => a.text.localeCompare(b.text, 'es'));
     country.replaceChildren(...options);
@@ -156,7 +155,7 @@ byId('next').onclick = () => {
     }
     const summary = element('p', quantity + ' × ' + current.name + ' · Talla ' + chosenSize());
     const destination = element('p', 'Envío a ' + locationNames.of(country.value) + ' · ' + byId('shipping').textContent);
-    const total = element('strong', 'Total estimado · ' + byId('total').textContent);
+    const total = element('strong', byId('totalLabel').textContent + ' · ' + byId('total').textContent);
     const finish = element('button', 'Terminar la prueba');
     finish.className = 'button primary';
     finish.onclick = () => modal.close();

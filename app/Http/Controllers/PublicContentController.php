@@ -110,7 +110,7 @@ class PublicContentController extends Controller
 
             return view('merch.checkout', [
                 'product' => $catalogProduct,
-                'shipping' => $checkout->shipping(),
+                'shipping' => $checkout->shipping($catalogProduct),
                 'destinations' => $checkout->destinations($catalogProduct),
             ]);
         }

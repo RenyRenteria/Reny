@@ -1,4 +1,8 @@
-@php($shoe = config('official_merch.dragon_wing'))
+@php
+    $shoe = config('official_merch.dragon_wing');
+    $merch = app(\App\Services\Commerce\OfficialMerch::class);
+    $checkout = $merch->checkoutLinks()->get($shoe['code']);
+@endphp
 @extends('merch.layout', [
     'name' => $shoe['name'],
     'price' => $shoe['price'],
@@ -6,20 +10,18 @@
 ])
 
 @section('gallery')
-    <div class="piece-gallery" role="group" aria-label="Vistas de Dragon Wing">
-        @foreach (config('official_merch.dragon_photos') as $file => $label)
-            @php($path = asset('newlanding-assets/merch/dragon-wing/'.$file))
-            <button type="button" aria-label="{{ $label }}" aria-pressed="false" data-piece-photo="{{ $path }}-1200.webp">
-                <img src="{{ $path }}-160.webp" alt="" width="160" height="160">
-            </button>
-        @endforeach
-    </div>
+    @include('merch.dragon-gallery')
 @endsection
 
 @section('content')
     <section class="piece-inquiry">
-        <h2>Consulta tu talla</h2>
-        <p>De US 3 a US 13. Indícanos tu talla y destino para confirmar el envío antes de comprar.</p>
-        <a href="{{ route('contacto') }}" class="piece-button">Consultar envío <x-merch-arrow /></a>
+        <h2>Tallas US3 a US13</h2>
+        @if ($checkout)
+            <p>{{ $merch->shippingNote($shoe) }}</p>
+            <a href="{{ $checkout }}" class="piece-button">Comprar <x-merch-arrow /></a>
+        @else
+            <p>La compra no está disponible en este momento.</p>
+            <a href="{{ route('contacto') }}" class="piece-button">Contacto <x-merch-arrow /></a>
+        @endif
     </section>
 @endsection

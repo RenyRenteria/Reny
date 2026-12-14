@@ -20,7 +20,7 @@ test.beforeEach(async ({ page, context }, testInfo) => {
     await expect(page.getByRole('link', { name: 'Ver tienda' })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tienda oficial');
-    await expect(page.getByRole('link', { name: /Comprar$/ })).toHaveCount(7);
+    await expect(page.getByRole('link', { name: /Comprar$/ })).toHaveCount(8);
 });
 
 test('preview requires a size and updates the price before the address step', async ({ page }) => {
@@ -50,7 +50,7 @@ test('preview requires a size and updates the price before the address step', as
     await expect(page.locator('form, input:not([type="radio"]), iframe')).toHaveCount(0);
 });
 
-test('preview preserves the catalog on return and keeps Dragon Wing inquiry-only', async ({ page }) => {
+test('preview preserves the catalog on return and shows Dragon Wing with shipping paid separately', async ({ page }) => {
     const cards = page.locator('.card');
     await expect(cards).toHaveCount(8);
     for (let i = 0; i < 8; i++) {
@@ -66,8 +66,9 @@ test('preview preserves the catalog on return and keeps Dragon Wing inquiry-only
         } else if (i === 6) {
             await expect(page.getByRole('radio', { name: 'M' })).toBeChecked();
         } else {
-            await expect(page.getByRole('link', { name: 'Consultar envío' })).toHaveAttribute('href', /\/contacto$/);
-            await expect(page.locator('#checkout')).toBeHidden();
+            await expect(page.getByRole('radio')).toHaveCount(11);
+            await expect(page.locator('#total')).toHaveText('US$179.00');
+            await expect(page.locator('#shipping')).toHaveText('Se paga aparte');
             await expect(page.locator('#gallery button')).toHaveCount(5);
         }
         await page.getByRole('link', { name: 'Volver a la tienda' }).click();

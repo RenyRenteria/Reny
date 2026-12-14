@@ -23,7 +23,10 @@ foreach ($pieces as $piece) {
         'base' => $base,
         'name' => str_replace('Hoodie ', 'Sudadera ', $piece['name']),
         'cents' => $piece['price'] * 100,
-        'sizes' => $merch['yoycol_bases'][$base]['sizes'] ?? [],
+        'separate' => $piece['code'] === 'DRAGON-WING',
+        'sizes' => $piece['code'] === 'DRAGON-WING'
+            ? array_map(fn (int $size) => 'US'.$size, range(3, 13))
+            : $merch['yoycol_bases'][$base]['sizes'],
         'note' => $merch['yoycol_bases'][$base]['note'] ?? '',
     ];
 }
@@ -94,14 +97,13 @@ foreach ($pieces as $piece) {
             $shoe = $id === 'DRAGON-WING';
             [$type, $name] = $shoe ? ['Zapatillas', 'Dragon Wing'] : explode(' ', $catalog[$id]['name'], 2);
             $path = 'merch/'.($shoe ? '' : 'official/').$piece['image'].'-1536.webp';
-            $action = $shoe ? 'Consultar' : 'Comprar';
             ?>
             <a class="card" href="#pieza-<?= e($id) ?>">
                 <img id="foto-<?= e($id) ?>" width="1536" height="1024" src="<?= $embed($path) ?>" alt="">
                 <span><?= e($type) ?></span>
                 <h3><?= e($name) ?></h3>
                 <strong>US$<?= $piece['price'] ?></strong>
-                <span class="button"><?= $action ?> <svg aria-hidden="true"><use href="#arrow"/></svg></span>
+                <span class="button">Comprar <svg aria-hidden="true"><use href="#arrow"/></svg></span>
             </a>
         <?php } ?>
         </div>
@@ -120,11 +122,6 @@ foreach ($pieces as $piece) {
                 <p id="benefit"><svg aria-hidden="true"><use href="#crown"/></svg> Incluye un mes de Royal Pass</p>
                 <p id="note"></p>
             </div>
-            <div id="inquiry" hidden>
-                <h2>Consulta tu talla</h2>
-                <p>De US 3 a US 13. Indícanos tu talla y destino para confirmar el envío antes de comprar.</p>
-                <a class="button" target="_blank" rel="noopener" href="https://renyrenteria.com/contacto">Consultar envío <svg aria-hidden="true"><use href="#arrow"/></svg></a>
-            </div>
             <div id="checkout">
                 <div class="line"><h2 id="sizeTitle">Elige tu talla</h2><button class="text" id="guide">Guía de tallas</button></div>
                 <div id="sizes" role="radiogroup" aria-labelledby="sizeTitle" aria-describedby="warning"></div>
@@ -141,8 +138,8 @@ foreach ($pieces as $piece) {
                 </div>
                 <div class="bill" aria-live="polite" aria-atomic="true">
                     <div class="line"><span id="items"></span><strong id="subtotal"></strong></div>
-                    <div class="line"><span>Envío estándar</span><strong id="shipping"></strong></div>
-                    <div class="line total"><span>Total estimado</span><strong id="total"></strong></div>
+                    <div class="line"><span id="shippingLabel">Envío estándar</span><strong id="shipping"></strong></div>
+                    <div class="line total"><span id="totalLabel">Total estimado</span><strong id="total"></strong></div>
                 </div>
                 <p>No incluye posibles impuestos de importación.</p>
                 <button class="button primary" id="next">Ingresar mi dirección <svg aria-hidden="true"><use href="#arrow"/></svg></button>

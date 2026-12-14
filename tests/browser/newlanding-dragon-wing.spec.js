@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
 
-test('Dragon Wing shows five photos and selectable sizes without opening sales', async ({ page }) => {
+test('Dragon Wing shows five photos and passes the selected size to checkout', async ({ page }) => {
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     const writes = [];
     page.on('request', (request) => {
-        if (request.method() !== 'GET') writes.push(request.url());
+        if (request.method() !== 'GET' && !request.url().endsWith('/analytics/events')) writes.push(request.url());
     });
     await page.goto('/newlanding');
     await expect(page.locator('#dragon-dialog')).toBeHidden();
@@ -29,9 +29,12 @@ test('Dragon Wing shows five photos and selectable sizes without opening sales',
         await page.getByText(size, { exact: true }).click();
         await expect(page.getByRole('radio', { name: size, exact: true })).toBeChecked();
         await expect(page.getByRole('status')).toHaveText(`Talla ${size} seleccionada`);
-        await expect(product.getByRole('link', { name: 'Consultar envío' })).toHaveAttribute('href', /\/contacto$/);
-        await expect(product.locator('a[href*="checkout"]')).toHaveCount(0);
+        await expect(product.getByRole('link', { name: 'Comprar' })).toHaveAttribute('href', `${new URL(page.url()).origin}/store/checkout/merch-DRAGON-WING?size=${size}`);
     }
+    await expect(product).toContainText('El envío se cotiza y cobra por separado');
+    await product.getByRole('link', { name: 'Comprar' }).click();
+    await expect(page.getByRole('radio', { name: 'US13' })).toBeChecked();
+    await expect(page.locator('[data-estimate-total]')).toHaveText('US$179.00');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
     expect(errors).toEqual([]);
     expect(writes).toEqual([]);
@@ -84,7 +87,7 @@ test('without JavaScript the shoe card keeps its price and opens the approved ca
     try {
         await page.goto(`${baseURL}/newlanding`);
         await expect(page.locator('[data-product-code="DRAGON-WING"]')).toContainText('US$179');
-        await expect(page.locator('[data-product-code="DRAGON-WING"]')).toContainText('Consultar');
+        await expect(page.locator('[data-product-code="DRAGON-WING"]')).toContainText('Comprar');
         await page.locator('[data-dragon-details]').click();
         await expect(page).toHaveURL(/catalog-1536\.webp$/);
     } finally {
