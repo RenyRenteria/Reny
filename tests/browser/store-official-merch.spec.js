@@ -6,7 +6,7 @@ test('shop and merch show all eight pieces and preserve focus and the player on 
         const collection = page.locator('.store-collection');
         const cards = collection.locator('.collection-card');
         await expect(cards).toHaveCount(8);
-        await expect(collection.getByRole('link', { name: /^Comprar / })).toHaveCount(7);
+        await expect(collection.getByRole('link', { name: /^Comprar / })).toHaveCount(8);
         await expect(page.locator('[data-buy="merch"]')).toHaveCount(0);
         await expect(cards.last()).toContainText('US$179');
         await expect(collection.locator('[data-merch-sizes]')).toHaveCount(7);
@@ -29,8 +29,10 @@ test('shop and merch show all eight pieces and preserve focus and the player on 
                 await expect(page.getByRole('radio', { name: 'M' })).toBeChecked();
                 await expect(page.locator('.piece-guide')).toHaveCount(0);
             } else {
-                await expect(page.locator('[data-shipping-form], [data-paypal-buttons]')).toHaveCount(0);
-                await expect(page.getByRole('link', { name: 'Consultar envío' })).toHaveAttribute('href', /\/contacto$/);
+                await expect(page.getByRole('radio')).toHaveCount(11);
+                await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
+                await expect(page.locator('[data-estimate-shipping]')).toHaveText('Se paga aparte');
+                await expect(page.locator('[data-estimate-total]')).toHaveText('US$179.00');
                 const thumbnails = page.locator('[data-piece-photo]');
                 await expect(thumbnails).toHaveCount(5);
                 for (const thumbnail of await thumbnails.all()) {
@@ -55,12 +57,15 @@ test('shop and merch show all eight pieces and preserve focus and the player on 
     }
 });
 
-test('merch details, contact and image links work without JavaScript', async ({ browser, baseURL }) => {
+test('merch details, checkout and image links work without JavaScript', async ({ browser, baseURL }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();
     await page.goto(baseURL + '/store');
-    await page.getByRole('link', { name: 'Consultar Dragon Wing Sneaker' }).click();
-    await expect(page.getByRole('link', { name: 'Consultar envío' })).toHaveAttribute('href', /\/contacto$/);
+    await page.getByRole('link', { name: 'Comprar Dragon Wing Sneaker' }).click();
+    await expect(page).toHaveURL(/\/store\/checkout\/merch-DRAGON-WING$/);
+    const notice = page.locator('noscript');
+    await expect(notice).toBeVisible();
+    await expect(notice).toContainText('Activa JavaScript', { useInnerText: true });
     await page.locator('[data-store-merch-image]').click();
     await expect(page).toHaveURL(/dragon-wing\/catalog-1536.webp$/);
     await context.close();
@@ -71,8 +76,8 @@ test('the real landing, shop and merch link to the same manual checkout', async 
         await page.goto(path);
         const collection = page.locator('#coleccion');
         await expect(collection).not.toContainText('Próximamente');
-        await expect(collection.getByRole('link', { name: /^Comprar / })).toHaveCount(7);
-        await expect(collection.getByRole('link', { name: 'Consultar Dragon Wing Sneaker' })).toHaveAttribute('href', /\/(contacto|merch\/dragon-wing)$/);
+        await expect(collection.getByRole('link', { name: /^Comprar / })).toHaveCount(8);
+        await expect(collection.getByRole('link', { name: 'Comprar Dragon Wing Sneaker' })).toHaveAttribute('href', /\/store\/checkout\/merch-DRAGON-WING$/);
         await collection.getByRole('link', { name: 'Comprar Camiseta Marfil vivo' }).click();
         await expect(page).toHaveURL(/\/store\/checkout\/merch-V3-T07$/);
         await expect(page.locator('#address')).toBeHidden();

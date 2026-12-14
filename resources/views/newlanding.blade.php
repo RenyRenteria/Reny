@@ -17,7 +17,8 @@
     'og_image' => asset('newlanding-assets/royal/reny-royal-editorial.webp'),
   ], 'fallbackTitle' => request()->routeIs('newlanding') ? 'Royal Pass · Reny Renteria' : 'Reny Renteria'])
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="/newlanding-assets/styles.css?v=20261214-tienda">
+  <link rel="stylesheet" href="/newlanding-assets/styles.css?v=20261214-coleccion">
+  @vite('resources/css/features/store-official-merch.css')
   @if (request()->routeIs('home'))
     @vite('resources/js/features/analytics.js')
   @endif
@@ -34,6 +35,6 @@
     @include('partials.newlanding-album')
   </main>
   @include('partials.newlanding-footer')
-  <script src="/newlanding-assets/script.js?v=20261209-royal-duo" defer></script>
+  <script src="/newlanding-assets/script.js?v=20261214-coleccion" defer></script>
 </body>
 </html>

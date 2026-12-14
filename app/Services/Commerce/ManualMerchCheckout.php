@@ -19,13 +19,19 @@ class ManualMerchCheckout
         return config('manual_merch.enabled')
             && filled(config('services.paypal.client_id'))
             && filled(config('services.paypal.client_secret'))
-            && $this->shipping() !== null
+            && $this->shipping($piece) !== null
             && ($piece === null || $this->destinations($piece) !== []);
     }
 
-    public function shipping(): ?array
+    public function shipping(?array $piece = null): ?array
     {
         $mode = config('manual_merch.shipping_mode');
+        // Only Dragon Wing uses a separate shipping invoice in the standard catalog.
+        // Missing rates on any other item must still close its checkout.
+        $code = $piece['code'] ?? $piece['source_id'] ?? null;
+        if ($mode === 'yoycol_standard' && $code === 'DRAGON-WING') {
+            $mode = 'separate';
+        }
         $cents = config('manual_merch.shipping_cents');
 
         return match ($mode) {
@@ -45,7 +51,7 @@ class ManualMerchCheckout
     public function destinations(array $piece): array
     {
         $countries = config('yoycol.countries');
-        if (config('manual_merch.shipping_mode') !== 'yoycol_standard') {
+        if (($this->shipping($piece)['code'] ?? null) !== 'yoycol_standard') {
             return $countries;
         }
 
@@ -63,7 +69,7 @@ class ManualMerchCheckout
 
     private function shippingFor(array $product, string $country, int $quantity): array
     {
-        $shipping = $this->shipping();
+        $shipping = $this->shipping($product);
         $destination = $this->destinations($product)[$country] ?? null;
         if (! $destination || ! $shipping) {
             throw ValidationException::withMessages(['address.country' => 'Shipping is unavailable for this destination.']);

@@ -1,63 +1,18 @@
 @php
-    $checkoutLinks = app(\App\Services\Commerce\OfficialMerch::class)->checkoutLinks();
+    $merch = app(\App\Services\Commerce\OfficialMerch::class);
+    $checkoutLinks = $merch->checkoutLinks();
+    $officialPieces = $merch->pieces();
     $dragonPath = '/newlanding-assets/merch/dragon-wing/';
-    $collection = config('official_merch.products');
-    $dragonWing = config('official_merch.dragon_wing');
-    $collectionPath = '/newlanding-assets/merch/official/';
+    $dragonWing = $officialPieces->get('DRAGON-WING');
 @endphp
 
 <section class="merch" id="coleccion" aria-labelledby="merch-title">
-  <div class="merch-inner">
-    <header class="merch-heading">
+  <div class="merch-inner store-collection">
+    <header class="piece-line">
       <h2 id="merch-title">Vístelo a tu manera.</h2>
-      <p class="merch-count"><span>{{ sprintf('%02d', count($collection) + 1) }}</span> PIEZAS</p>
+      <span>{{ $officialPieces->count() }} piezas</span>
     </header>
-    <p class="merch-preview-note">Son of the Dragon · Diseños oficiales de Reny</p>
-    <ol class="merch-grid" aria-label="Ocho piezas de la colección">
-      @foreach ($collection as $piece)
-        <li class="merch-item">
-          <article class="collection-piece" data-product-code="{{ $piece['code'] }}" aria-labelledby="piece-{{ $piece['code'] }}">
-            <a class="merch-piece" data-merch-enlarge href="{{ $collectionPath }}{{ $piece['image'] }}-1536.webp" aria-label="Ampliar diseño de {{ $piece['name'] }}">
-              <span class="merch-media">
-                <img src="{{ $collectionPath }}{{ $piece['image'] }}-768.webp"
-                     srcset="{{ $collectionPath }}{{ $piece['image'] }}-768.webp 768w, {{ $collectionPath }}{{ $piece['image'] }}-1536.webp 1536w"
-                     sizes="(max-width: 700px) calc((100vw - 60px) / 2), (max-width: 900px) calc((100vw - 88px) / 3), (max-width: 1600px) 29vw, 470px"
-                     alt="{{ $piece['name'] }}: {{ $piece['code'] === 'GORRA-DRAGON-GRIS' ? 'gorra negra con dragón gris centrado, vista frontal y tres cuartos' : 'diseño oficial, frente y espalda' }}"
-                     width="1536" height="1024" loading="lazy" decoding="async">
-                <span class="merch-number" aria-hidden="true">{{ sprintf('%02d', $loop->iteration) }}</span>
-                <span class="merch-view" aria-hidden="true">Ver pieza <span>↗</span></span>
-              </span>
-              <span class="merch-info">
-                <span class="merch-piece-name" id="piece-{{ $piece['code'] }}">{{ $piece['name'] }}</span>
-                <span class="merch-piece-detail collection-price">US${{ $piece['price'] }} USD</span>
-                @include('partials.official-merch-sizes', ['piece' => $piece, 'detailClass' => 'merch-piece-detail'])
-              </span>
-            </a>
-            @include('partials.official-merch-action', ['piece' => $piece, 'actionClass' => 'merch-buy'])
-          </article>
-        </li>
-      @endforeach
-      <li class="merch-item">
-        <article class="collection-piece" data-product-code="DRAGON-WING" aria-labelledby="piece-dragon-wing">
-          <a class="merch-piece" data-dragon-details href="{{ $dragonPath }}catalog-1536.webp" aria-label="Ver pieza: Dragon Wing Sneaker">
-            <span class="merch-media">
-              <img src="{{ $dragonPath }}catalog-768.webp"
-                   srcset="{{ $dragonPath }}catalog-768.webp 768w, {{ $dragonPath }}catalog-1536.webp 1536w"
-                   sizes="(max-width: 700px) calc((100vw - 60px) / 2), (max-width: 900px) calc((100vw - 88px) / 3), (max-width: 1600px) 29vw, 470px"
-                   alt="Dragon Wing Sneaker: composición de catálogo sobre fondo marfil" width="1536" height="1024" loading="lazy" decoding="async">
-              <span class="merch-number" aria-hidden="true">08</span>
-              <span class="merch-view" aria-hidden="true">Ver pieza <span>↗</span></span>
-            </span>
-            <span class="merch-info">
-              <span class="merch-piece-name" id="piece-dragon-wing">Dragon Wing Sneaker</span>
-              <span class="merch-piece-detail collection-price">US${{ $dragonWing['price'] }} USD</span>
-            </span>
-          </a>
-          @include('partials.official-merch-action', ['piece' => $dragonWing, 'actionClass' => 'merch-buy'])
-        </article>
-      </li>
-    </ol>
-    <p class="collection-note">{{ app(\App\Services\Commerce\OfficialMerch::class)->shippingNote() }} Impuestos de importación aparte, si aplican.</p>
+    @include('partials.official-merch-grid', ['previewPhotos' => true])
     <footer class="merch-footer">
       <p>Un poco de Reny.<br><span>Mucho de ti.</span></p>
       <a class="primary merch-shop-all" href="{{ route('store') }}">Ver toda la tienda <span aria-hidden="true">↗</span></a>
@@ -93,7 +48,7 @@
         <p class="dragon-tagline">Un poco de Reny. Mucho de ti.</p>
         <p class="dragon-price">US${{ $dragonWing['price'] }} <span>USD</span></p>
         @if ($checkoutLinks->has('DRAGON-WING'))
-          <p class="dragon-muted">Precio del producto. {{ app(\App\Services\Commerce\OfficialMerch::class)->shippingNote() }}</p>
+          <p class="dragon-muted">{{ $merch->shippingNote($dragonWing) }}</p>
         @endif
         <fieldset class="dragon-sizes" aria-describedby="dragon-availability">
           <legend>Talla US <span>US3–US13</span></legend>
@@ -105,11 +60,11 @@
         </fieldset>
         <p class="dragon-choice" role="status" aria-live="polite"></p>
         @if ($checkoutLinks->has('DRAGON-WING'))
-          <a class="primary dragon-buy" href="{{ $checkoutLinks['DRAGON-WING'] }}">Comprar <span aria-hidden="true">↗</span></a>
+          <a class="primary dragon-buy" data-dragon-checkout href="{{ $checkoutLinks['DRAGON-WING'] }}">Comprar <span aria-hidden="true">↗</span></a>
           <p class="dragon-muted" id="dragon-availability">Confirma tu talla y dirección en el siguiente paso.</p>
         @else
-          <a class="primary dragon-buy" href="{{ route('contacto') }}" aria-describedby="dragon-availability">Consultar envío</a>
-          <p class="dragon-muted" id="dragon-availability">Escríbenos con tu talla y destino para consultar el envío. Elegir talla no reserva un par.</p>
+          <a class="primary dragon-buy" href="{{ route('contacto') }}" aria-describedby="dragon-availability">Contacto</a>
+          <p class="dragon-muted" id="dragon-availability">La compra no está disponible en este momento.</p>
         @endif
       </div>
     </article>

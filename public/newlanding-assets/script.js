@@ -1,4 +1,4 @@
-// Product photography is enhanced from regular image links; checkout stays closed.
+// Product photography is enhanced from regular image links.
 const gallery = document.querySelector('.dragon-gallery');
 const merchDialog = document.getElementById('merch-dialog');
 const plainClick = (event) => !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0;
@@ -77,6 +77,12 @@ if (merchDialog && typeof merchDialog.showModal === 'function') {
 }
 for (const size of document.querySelectorAll('[name="dragon-size"]')) {
   size.addEventListener('change', () => {
+    const buy = dragonDialog.querySelector('a[data-dragon-checkout]');
+    if (buy) {
+      const url = new URL(buy.href);
+      url.searchParams.set('size', size.value);
+      buy.href = url;
+    }
     document.querySelector('.dragon-choice').textContent = `Talla ${size.value} seleccionada`;
   });
 }

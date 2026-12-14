@@ -86,7 +86,6 @@ body.home header { position: absolute; inset: 0 0 auto; color: var(--paper); bor
 #gallery { display: flex; gap: 10px; margin-bottom: 18px }
 #gallery button { max-width: 72px; border-radius: 8px }
 #gallery button[aria-pressed=true] { outline: 2px solid var(--ruby) }
-#inquiry p { margin: 14px 0 24px }
 #checkout h2 { font-size: 19px }
 .text { text-decoration: underline; text-underline-offset: 3px; font-size: 14px; font-weight: 500 }
 #sizes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px }
@@ -156,7 +155,7 @@ dialog a { text-decoration: underline; color: var(--ruby) }
     #detail h1 { font-size: clamp(21px, 6.4vw, 30px) }
     #photo { aspect-ratio: 1.68; object-fit: cover }
     #photo.shoe { object-fit: contain }
-    #checkout, #inquiry { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 18px }
+    #checkout { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 18px }
     #sizes { margin-top: 3px }
     .primary { margin: 12px 0 }
 }

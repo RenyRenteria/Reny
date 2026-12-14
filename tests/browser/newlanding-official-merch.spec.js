@@ -4,8 +4,8 @@ const products = [
     ['Camiseta Marfil vivo', 'US$40'],
     ['Camiseta Dragón sombra', 'US$40'],
     ['Camiseta Luna roja', 'US$40'],
-    ['Hoodie Marfil vivo', 'US$70'],
-    ['Hoodie Reliquia', 'US$70'],
+    ['Sudadera Marfil vivo', 'US$70'],
+    ['Sudadera Reliquia', 'US$70'],
     ['Chaqueta Ceniza', 'US$70'],
     ['Gorra Dragón gris', 'US$20'],
 ];
@@ -17,14 +17,14 @@ test('official designs display approved prices and open their own image with foc
     page.on('request', request => { if (request.method() !== 'GET') writes.push(request.url()); });
     await page.goto('/newlanding');
     await expect(page.locator('#coleccion article')).toHaveCount(8);
-    await expect(page.locator('.merch-count')).toHaveText('08 PIEZAS');
+    await expect(page.locator('#coleccion .piece-line span')).toHaveText('8 piezas');
     await expect(page.locator('#coleccion [data-merch-sizes]')).toHaveCount(7);
     await expect(page.locator('[data-product-code="V3-J09"] [data-merch-product-note]')).toHaveText('Forro interior naranja');
     const dialog = page.locator('#merch-dialog');
     for (const [name, price] of products) {
         const card = page.getByRole('article', { name, exact: true });
         await card.scrollIntoViewIfNeeded();
-        await expect(card.locator('.collection-price')).toHaveText(`${price} USD`);
+        await expect(card.locator('strong')).toHaveText(price);
         await expect(card).not.toContainText('Próximamente');
         await expect(card.getByRole('link', { name: 'Comprar ' + name })).toHaveAttribute('href', /\/store\/checkout\/merch-/);
         const image = card.locator('img');
@@ -71,25 +71,34 @@ test('official designs and prices remain available without JavaScript', async ({
 });
 
 
-test('all eight pieces share the original grid with shoe details closed initially', async ({ page }) => {
-    await page.goto('/newlanding');
-    const grid = page.getByRole('list', { name: 'Ocho piezas de la colección' });
+test('home and store share the same responsive cards and checkout links', async ({ page }) => {
+    await page.goto('/');
+    const grid = page.getByRole('list', { name: 'Colección oficial de Reny' });
     await expect(grid.locator(':scope > li')).toHaveCount(8);
     await expect(page.locator('#dragon-dialog')).toBeHidden();
     await expect(page.locator('.dragon-product')).toBeHidden();
     await expect(page.locator('#coleccion')).not.toContainText('Talla US');
-    const boxes = await grid.locator('.merch-media').evaluateAll(elements => elements.map(element => {
-        const { width, height, x, y } = element.getBoundingClientRect();
-        return { width, height, x, y };
-    }));
-    const columns = page.viewportSize().width <= 700 ? 2 : 3;
-    expect(boxes.filter(box => box.y === boxes[0].y)).toHaveLength(columns);
-    for (const box of boxes) {
-        expect(Math.abs(box.width - boxes[0].width)).toBeLessThan(1);
-        expect(Math.abs(box.height - box.width)).toBeLessThan(1);
-    }
-    // The eighth card must occupy a normal cell, including on two-column phones.
-    expect(boxes[7].x).toBeGreaterThan(boxes[6].x);
+    const cards = () => grid.evaluate(async list => {
+        await document.fonts.ready;
+        return [...list.querySelectorAll('article')].map(card => {
+            const link = card.querySelector('.collection-card');
+            const dimensions = ['img', '.collection-card > span', 'h3', 'strong', '.piece-button'].map(selector => {
+                const node = card.querySelector(selector);
+                const rect = node.getBoundingClientRect();
+                const style = getComputedStyle(node);
+                return [rect.x, rect.y - list.getBoundingClientRect().y, rect.width, rect.height,
+                    style.fontSize, style.color, style.backgroundColor, style.borderRadius];
+            });
+            return { dimensions, src: card.querySelector('img').src, name: link.getAttribute('aria-label'),
+                price: link.querySelector('strong').innerText, href: link.href };
+        });
+    });
+    const home = await cards();
+    const width = page.viewportSize().width;
+    expect(home.filter(({ dimensions }) => dimensions[0][1] === 0)).toHaveLength(width <= 700 ? 2 : width <= 960 ? 3 : 4);
+    expect(home[7].dimensions[0][0]).toBeGreaterThan(home[6].dimensions[0][0]);
     await expect(page.getByRole('link', { name: 'Ver toda la tienda' })).toHaveAttribute('href', /\/store$/);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await page.goto('/store');
+    expect(await cards()).toEqual(home);
 });

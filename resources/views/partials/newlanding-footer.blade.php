@@ -34,7 +34,7 @@
           </details>
           <details class="footer-faq">
             <summary>Cómo compro una pieza de la colección?</summary>
-            <p>En <a href="{{ route('merch') }}">Merch</a>, elige Comprar, selecciona tu talla y confirma el total antes de pagar con PayPal. Si la pieza dice Consultar, escríbenos con tu talla y destino.</p>
+            <p>En <a href="{{ route('merch') }}">Merch</a>, elige Comprar, selecciona tu talla y confirma el total antes de pagar con PayPal. Revisa cómo se cobra el envío en la ficha de cada pieza.</p>
           </details>
           <details class="footer-faq">
             <summary>Necesito ayuda con una compra</summary>

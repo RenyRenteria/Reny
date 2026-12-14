@@ -20,17 +20,17 @@ class NewLandingTest extends TestCase
             'V3-T07' => ['Camiseta Marfil vivo', 'US$40'],
             'V3-T02' => ['Camiseta Dragón sombra', 'US$40'],
             'T02' => ['Camiseta Luna roja', 'US$40'],
-            'V3-H07' => ['Hoodie Marfil vivo', 'US$70'],
-            'H07' => ['Hoodie Reliquia', 'US$70'],
+            'V3-H07' => ['Sudadera Marfil vivo', 'US$70'],
+            'H07' => ['Sudadera Reliquia', 'US$70'],
             'V3-J09' => ['Chaqueta Ceniza', 'US$70'],
             'GORRA-DRAGON-GRIS' => ['Gorra Dragón gris', 'US$20'],
         ];
         foreach ($pieces as $piece) {
             $code = $piece->getAttribute('data-product-code');
             $this->assertArrayHasKey($code, $expected);
-            foreach ($expected[$code] as $text) {
-                $this->assertStringContainsString($text, $piece->textContent);
-            }
+            [$name, $price] = $expected[$code];
+            $this->assertSame($name, $piece->getAttribute('aria-label'));
+            $this->assertSame($price, $xpath->query('.//strong', $piece)->item(0)->textContent);
             unset($expected[$code]);
             $this->assertStringNotContainsString('Próximamente', $piece->textContent);
             $this->assertSame(route('contacto'), $xpath->query('.//a[contains(., "Consultar")]', $piece)->item(0)->getAttribute('href'));
@@ -60,7 +60,7 @@ class NewLandingTest extends TestCase
             ->assertSee('US$179')
             ->assertSee('US3–US13')
             ->assertSee('Envío según tarifa de Yoycol para tu destino, calculado antes de pagar.')
-            ->assertSee('Consultar envío')
+            ->assertSee('La compra no está disponible en este momento.')
             ->assertDontSee('todavía no se pueden comprar')
             ->assertDontSee('Nueve piezas')
             ->assertDontSee('nueve piezas')

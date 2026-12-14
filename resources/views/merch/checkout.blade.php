@@ -1,6 +1,7 @@
 @php
     $name = str_replace('Hoodie ', 'Sudadera ', $product['title']);
     $base = config('official_merch.yoycol_bases.'.$product['yoycol_base_code']);
+    $shoe = $product['source_id'] === 'DRAGON-WING';
     $single = count($product['sizes']) === 1;
     $separate = $shipping['code'] === 'separate';
     $shippingLabel = match ($shipping['code']) {
@@ -14,6 +15,12 @@
     'price' => $product['amount_cents'] / 100,
     'photo' => Str::beforeLast($product['image_url'], '-768.webp'),
 ])
+
+@section('gallery')
+    @if ($shoe)
+        @include('merch.dragon-gallery')
+    @endif
+@endsection
 
 @section('benefits')
     <p class="piece-benefit"><x-merch-crown /> Incluye un mes de Royal Pass</p>
@@ -46,7 +53,7 @@
             </div>
             <div class="piece-sizes" role="radiogroup" aria-labelledby="size-title" aria-describedby="size-warning">
                 @foreach ($product['sizes'] as $size)
-                    <label><input type="radio" name="variant_id" value="{{ $size }}" @checked($single) required>{{ $size }}</label>
+                    <label><input type="radio" name="variant_id" value="{{ $size }}" @checked($single || ($shoe && request()->query('size') === $size)) required>{{ $size }}</label>
                 @endforeach
             </div>
             <p id="size-warning" role="alert"></p>
@@ -94,7 +101,7 @@
                     <label>Provincia o estado<input name="province" autocomplete="address-level1" maxlength="100" required></label>
                     <label>Código postal<input name="zip" autocomplete="postal-code" maxlength="20" required></label>
                 </div>
-                <label class="piece-ack"><input name="shipping_acknowledged" type="checkbox" required> {{ app(\App\Services\Commerce\OfficialMerch::class)->shippingNote() }}</label>
+                <label class="piece-ack"><input name="shipping_acknowledged" type="checkbox" required> {{ app(\App\Services\Commerce\OfficialMerch::class)->shippingNote($product) }}</label>
                 <button class="piece-button" type="submit">Confirmar total</button>
             </div>
         </fieldset>
