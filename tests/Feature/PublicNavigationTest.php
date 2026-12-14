@@ -12,10 +12,13 @@ class PublicNavigationTest extends TestCase
 
     public function test_public_navigation_uses_the_approved_items_and_destinations(): void
     {
-        $paths = ['/royals', '/videos', '/music', '/music/albums', '/music/singles', '/music/playlists', '/photos', '/shows', '/store', '/merch', '/bio', '/contacto', '/login', '/register', '/forgot-password', '/store/checkout/royal'];
-        $expected = ['Shop' => '/store', 'Shows' => '/shows', 'Royal Pass' => '/royals', 'Music' => '/music', 'My Account' => '/account'];
+        $paths = ['/royals', '/videos', '/music', '/music/albums', '/music/singles', '/music/playlists', '/photos', '/shows', '/store', '/merch', '/merch/dragon-wing', '/bio', '/contacto', '/login', '/register', '/forgot-password', '/store/checkout/royal'];
+        $default = ['Shop' => '/store', 'Shows' => '/shows', 'Royal Pass' => '/royals', 'Music' => '/music', 'My Account' => '/account'];
 
         foreach ($paths as $path) {
+            $expected = in_array($path, ['/store', '/merch', '/merch/dragon-wing'], true)
+                ? ['Tienda' => '/store', 'Entradas' => '/shows', 'Royal Pass' => '/royals', 'Música' => '/music', 'Mi cuenta' => '/account']
+                : $default;
             $html = $this->get($path)->assertOk()->getContent();
             $dom = new \DOMDocument;
             @$dom->loadHTML(mb_convert_encoding($html, 'HTML-ENTITIES', 'UTF-8'));

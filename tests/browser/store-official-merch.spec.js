@@ -1,65 +1,112 @@
 import { test, expect } from '@playwright/test';
 
-test('shop and merch show the approved eight-piece grid with an accessible gallery', async ({ page }) => {
+test('shop and merch show all eight pieces and preserve focus and the player on return', async ({ page }) => {
     for (const path of ['/store', '/merch']) {
         await page.goto(path);
         const collection = page.locator('.store-collection');
-        await expect(collection.locator('[data-official-product]')).toHaveCount(8);
+        const cards = collection.locator('.collection-card');
+        await expect(cards).toHaveCount(8);
+        await expect(collection.getByRole('link', { name: /^Comprar / })).toHaveCount(7);
         await expect(page.locator('[data-buy="merch"]')).toHaveCount(0);
-        await expect(collection.locator('[data-official-product="DRAGON-WING"]')).toContainText('US$179');
+        await expect(cards.last()).toContainText('US$179');
         await expect(collection.locator('[data-merch-sizes]')).toHaveCount(7);
-        await expect(collection.locator('[data-official-product="V3-T07"] [data-merch-sizes]')).toHaveText('Tallas: S · M · L · XL · 2XL · 3XL · 4XL · 5XL');
-        await expect(collection.locator('[data-official-product="H07"] [data-merch-sizes]')).toHaveText('Tallas: XS · S · M · L · XL · 2XL · 3XL · 4XL · 5XL · 6XL');
-        await expect(collection.locator('[data-official-product="V3-J09"] [data-merch-product-note]')).toHaveText('Forro interior naranja');
-        await expect(collection.locator('[data-official-product="GORRA-DRAGON-GRIS"] [data-merch-sizes]')).toHaveText('Talla: M');
-        const images = collection.locator('img');
-        for (const image of await images.all()) {
-            await image.scrollIntoViewIfNeeded();
-            await expect(image).toHaveJSProperty('complete', true);
-            expect(await image.evaluate(el => el.naturalWidth)).toBeGreaterThan(0);
-        }
+        await expect(collection.locator('[data-merch-product-note]')).toHaveText('Forro interior naranja');
+        const width = page.viewportSize().width;
         const columns = await collection.locator('.store-collection-grid').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length);
-        expect(columns).toBe(page.viewportSize().width <= 700 ? 2 : 3);
+        expect(columns).toBe(width <= 700 ? 2 : width <= 960 ? 3 : 4);
+        await page.evaluate(() => { document.querySelector('[data-global-music-player]').dataset.test = 'playing'; });
+        for (const [index, card] of (await cards.all()).entries()) {
+            await card.focus();
+            await expect.poll(() => card.locator('img').evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
+            const y = await page.evaluate(() => scrollY);
+            await page.keyboard.press('Enter');
+            await expect(page.locator('.piece-photo')).toBeVisible();
+            expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+            if (index < 6) {
+                await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
+                await expect(page.getByRole('button', { name: 'Guía de tallas' })).toBeVisible();
+            } else if (index === 6) {
+                await expect(page.getByRole('radio', { name: 'M' })).toBeChecked();
+                await expect(page.locator('.piece-guide')).toHaveCount(0);
+            } else {
+                await expect(page.locator('[data-shipping-form], [data-paypal-buttons]')).toHaveCount(0);
+                await expect(page.getByRole('link', { name: 'Consultar envío' })).toHaveAttribute('href', /\/contacto$/);
+                const thumbnails = page.locator('[data-piece-photo]');
+                await expect(thumbnails).toHaveCount(5);
+                for (const thumbnail of await thumbnails.all()) {
+                    await thumbnail.focus();
+                    await page.keyboard.press('Space');
+                    await expect(thumbnail).toHaveAttribute('aria-pressed', 'true');
+                    await expect(page.locator('.piece-photo')).toHaveAttribute('href', await thumbnail.getAttribute('data-piece-photo'));
+                    await expect.poll(() => page.locator('.piece-photo img').evaluate(img => img.complete && img.naturalWidth > 0 && img.currentSrc === img.parentElement.href)).toBe(true);
+                }
+                await page.locator('.piece-photo').click();
+                await expect(page.getByRole('dialog').locator('img')).toHaveAttribute('src', /pair-alternate-1200.webp$/);
+                await page.keyboard.press('Escape');
+                await expect(page.locator('.piece-photo')).toBeFocused();
+            }
+            await expect(page.locator('[data-global-music-player]')).toHaveAttribute('data-test', 'playing');
+            if (index === 0) await page.goBack();
+            else await page.getByRole('link', { name: 'Volver a la tienda' }).click();
+            await expect(card).toBeFocused();
+            await expect.poll(() => page.evaluate(() => scrollY)).toBe(y);
+        }
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-
-        const trigger = collection.locator('[data-store-merch-image]').last();
-        await trigger.focus();
-        await page.keyboard.press('Enter');
-        const dialog = page.locator('.store-merch-dialog');
-        await expect(dialog).toBeVisible();
-        await expect(dialog.locator('h2')).toHaveText('Dragon Wing Sneaker');
-        await expect(dialog.locator('img')).toHaveAttribute('src', /catalog-1536.webp$/);
-        await page.keyboard.press('Escape');
-        await expect(dialog).not.toBeVisible();
-        await expect(trigger).toBeFocused();
-        await trigger.click();
-        await dialog.getByRole('button', { name: 'Cerrar foto' }).click();
-        await expect(dialog).not.toBeVisible();
-        await expect(trigger).toBeFocused();
     }
 });
 
-test('merch image links work without JavaScript', async ({ browser, baseURL }) => {
+test('merch details, contact and image links work without JavaScript', async ({ browser, baseURL }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();
-    await page.goto(`${baseURL}/store`);
-    await expect(page.locator('[data-official-product="GORRA-DRAGON-GRIS"] [data-merch-sizes]')).toHaveText('Talla: M');
-    await page.locator('[data-official-product="DRAGON-WING"] [data-store-merch-image]').click();
+    await page.goto(baseURL + '/store');
+    await page.getByRole('link', { name: 'Consultar Dragon Wing Sneaker' }).click();
+    await expect(page.getByRole('link', { name: 'Consultar envío' })).toHaveAttribute('href', /\/contacto$/);
+    await page.locator('[data-store-merch-image]').click();
     await expect(page).toHaveURL(/dragon-wing\/catalog-1536.webp$/);
     await context.close();
 });
 
-test('the seven rated designs open manual PayPal checkout and Wing links to contact', async ({ page }) => {
+test('the real landing, shop and merch link to the same manual checkout', async ({ page }) => {
     for (const path of ['/', '/newlanding', '/store', '/merch']) {
         await page.goto(path);
         const collection = page.locator('#coleccion');
         await expect(collection).not.toContainText('Próximamente');
         await expect(collection.getByRole('link', { name: /^Comprar / })).toHaveCount(7);
-        await expect(collection.getByRole('link', { name: 'Consultar Dragon Wing Sneaker' })).toHaveAttribute('href', /\/contacto$/);
+        await expect(collection.getByRole('link', { name: 'Consultar Dragon Wing Sneaker' })).toHaveAttribute('href', /\/(contacto|merch\/dragon-wing)$/);
         await collection.getByRole('link', { name: 'Comprar Camiseta Marfil vivo' }).click();
         await expect(page).toHaveURL(/\/store\/checkout\/merch-V3-T07$/);
-        await expect(page.locator('[data-shipping-form]')).toBeVisible();
-        await page.locator('select[name="country"]').selectOption('PA');
-        await expect(page.locator('[data-standard-rates]')).toContainText('$11.92');
+        await expect(page.locator('#address')).toBeHidden();
+        await expect(page.locator('[data-estimate-shipping]')).toHaveText('US$11.92');
+        await expect(page.locator('[data-estimate-total]')).toHaveText('US$51.92');
     }
+});
+
+test('size, measurements, limits and estimates precede personal information', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('link', { name: 'Ver tienda', exact: true }).click();
+    await page.getByRole('link', { name: 'Comprar Camiseta Marfil vivo' }).click();
+    const next = page.getByRole('button', { name: 'Ingresar mi dirección' });
+    await next.click();
+    await expect(page.getByRole('alert')).toContainText('Selecciona una talla');
+    await expect(page.getByRole('radio').first()).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByRole('radio', { name: 'M', exact: true })).toBeChecked();
+    const guide = page.getByRole('button', { name: 'Guía de tallas' });
+    await guide.click();
+    await expect(page.getByRole('dialog').locator('tr[aria-current=true] > *')).toHaveText(['M', '99', '76']);
+    await page.keyboard.press('Escape');
+    await expect(guide).toBeFocused();
+    const add = page.getByRole('button', { name: 'Añadir una unidad' });
+    await expect(page.getByRole('button', { name: 'Quitar una unidad' })).toBeDisabled();
+    await add.click();
+    await expect(page.locator('[data-estimate-subtotal]')).toHaveText('US$80.00');
+    await expect(page.locator('[data-estimate-shipping]')).toHaveText('US$17.87');
+    await expect(page.locator('[data-estimate-total]')).toHaveText('US$97.87');
+    await page.getByLabel('Enviar a').selectOption('US');
+    await expect(page.locator('[data-estimate-total]')).toHaveText('US$97.05');
+    for (let n = 2; n < 10; n++) await add.click();
+    await expect(add).toBeDisabled();
+    await expect(page.locator('#address')).toBeHidden();
+    await next.click();
+    await expect(page.getByLabel('Nombre', { exact: true })).toBeFocused();
 });

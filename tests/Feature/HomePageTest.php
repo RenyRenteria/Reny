@@ -15,8 +15,8 @@ class HomePageTest extends TestCase
         $response = $this->get('/')->assertOk()->assertViewIs('newlanding')
             ->assertSee('Más cerca.')
             ->assertSee('Más Reny.')
-            ->assertSee('Tu estilo.')
-            ->assertSee('Tu era.')
+            ->assertSee('Ver tienda')
+            ->assertSee('Son of the Dragon')
             ->assertDontSee('data-home-video=', false);
 
         $dom = new \DOMDocument;
@@ -25,7 +25,7 @@ class HomePageTest extends TestCase
         $this->assertSame('royal-pass', $xpath->query('//main/section')->item(0)->getAttribute('id'));
         $this->assertSame(1, $xpath->query('//h1')->length);
         $this->assertSame(8, $xpath->query('//article[@data-product-code]')->length);
-        $this->assertSame(route('royals'), $xpath->query('//a[contains(., "Descubrir Royal Pass")]')->item(0)->getAttribute('href'));
+        $this->assertSame(route('royals'), $xpath->query('//div[@class="royal-hero-actions"]/a[normalize-space(.)="Royal Pass"]')->item(0)->getAttribute('href'));
         $this->assertSame(route('royals'), $xpath->query('//a[contains(., "Ya soy Royal")]')->item(0)->getAttribute('href'));
 
         foreach (['Navegación principal', 'Navegación principal móvil'] as $label) {

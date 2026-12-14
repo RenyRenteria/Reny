@@ -1,3 +1,4 @@
+@props(['spanish' => false])
 @php
     $isGuestPreview = (bool) request()->attributes->get('site_editor_guest_preview', false);
     $user = $isGuestPreview ? null : auth()->user();
@@ -11,12 +12,12 @@
         @endif
     </div>
     <div>
-        <strong>{{ $user?->name ?? 'Guest' }}</strong>
-        <span id="tierLabel">{{ $state['member_label'] }}</span>
+        <strong>{{ $user?->name ?? ($spanish ? 'Invitado' : 'Guest') }}</strong>
+        <span id="tierLabel">{{ $spanish && ! $user ? 'VISITANTE' : $state['member_label'] }}</span>
         @if ($user === null)
-            <a class="member-card-link" href="{{ route('login') }}">Sign in</a>
+            <a class="member-card-link" href="{{ route('login') }}">{{ $spanish ? 'Iniciar sesión' : 'Sign in' }}</a>
         @else
-            <a class="member-card-link" href="{{ route('account.show') }}">Account</a>
+            <a class="member-card-link" href="{{ route('account.show') }}">{{ $spanish ? 'Mi cuenta' : 'Account' }}</a>
         @endif
     </div>
 </div>

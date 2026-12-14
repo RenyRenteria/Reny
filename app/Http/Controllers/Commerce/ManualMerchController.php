@@ -16,6 +16,13 @@ class ManualMerchController extends Controller
         return response()->json($checkout->quote($request, $code));
     }
 
+    public function invalidate(Request $request, string $code, ManualMerchCheckout $checkout): JsonResponse
+    {
+        $checkout->invalidate($request, $code);
+
+        return response()->json(['invalidated' => true]);
+    }
+
     public function orders(): View
     {
         return view('admin.manual-merch', [

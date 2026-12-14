@@ -207,7 +207,7 @@ class SiteEditorAccessTest extends TestCase
             ->assertOk()
             ->assertSee('data-royal-pass-banner', false)
             ->assertSee('Royal Pass')
-            ->assertSee('Guest')
+            ->assertSee('Invitado')
             ->assertDontSee($admin->name);
     }
 

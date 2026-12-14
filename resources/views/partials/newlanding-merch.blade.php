@@ -1,12 +1,5 @@
 @php
     $checkoutLinks = app(\App\Services\Commerce\OfficialMerch::class)->checkoutLinks();
-    $dragonPhotos = [
-        ['file' => 'pair-front', 'label' => 'Par, vista frontal'],
-        ['file' => 'left-side', 'label' => 'Lateral izquierdo'],
-        ['file' => 'right-side', 'label' => 'Lateral derecho'],
-        ['file' => 'pair-back', 'label' => 'Par, vista posterior'],
-        ['file' => 'pair-alternate', 'label' => 'Par, vista alternativa'],
-    ];
     $dragonPath = '/newlanding-assets/merch/dragon-wing/';
     $collection = config('official_merch.products');
     $dragonWing = config('official_merch.dragon_wing');
@@ -84,12 +77,12 @@
           <span class="dragon-zoom" aria-hidden="true">Ampliar <span>↗</span></span>
         </a>
         <div class="dragon-thumbnails" role="group" aria-label="Vistas del producto">
-          @foreach ($dragonPhotos as $photo)
-            <a href="{{ $dragonPath }}{{ $photo['file'] }}-1200.webp" data-dragon-photo
-               data-srcset="{{ $dragonPath }}{{ $photo['file'] }}-600.webp 600w, {{ $dragonPath }}{{ $photo['file'] }}-1200.webp 1200w"
-               data-src="{{ $dragonPath }}{{ $photo['file'] }}-600.webp"
-               aria-label="{{ $photo['label'] }}">
-              <img src="{{ $dragonPath }}{{ $photo['file'] }}-160.webp" alt="" width="160" height="160" loading="lazy" decoding="async">
+          @foreach (config('official_merch.dragon_photos') as $file => $label)
+            <a href="{{ $dragonPath }}{{ $file }}-1200.webp" data-dragon-photo
+               data-srcset="{{ $dragonPath }}{{ $file }}-600.webp 600w, {{ $dragonPath }}{{ $file }}-1200.webp 1200w"
+               data-src="{{ $dragonPath }}{{ $file }}-600.webp"
+               aria-label="{{ $label }}">
+              <img src="{{ $dragonPath }}{{ $file }}-160.webp" alt="" width="160" height="160" loading="lazy" decoding="async">
             </a>
           @endforeach
         </div>

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test('Royal Pass leads the page and navigation and merch still work without the concert timer', async ({ page }) => {
+test('The collection and Royal Pass lead the page and navigation and merch still work without the concert timer', async ({ page }) => {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto('/');
@@ -9,23 +9,23 @@ test('Royal Pass leads the page and navigation and merch still work without the 
     await expect(page.locator('h1')).toHaveCount(1);
     await expect(hero.getByRole('heading', { level: 1 })).toContainText('Más Reny.');
     await expect(page.locator('.countdown')).toHaveCount(0);
-    await expect(hero.getByRole('link', { name: 'Descubrir Royal Pass' })).toHaveAttribute('href', /\/royals$/);
+    await expect(hero.locator('.royal-hero-actions').getByRole('link', { name: 'Royal Pass' })).toHaveAttribute('href', /\/royals$/);
     await expect(hero.getByRole('link', { name: 'Ya soy Royal' })).toHaveAttribute('href', /\/royals$/);
     await expect.poll(() => hero.locator('img.royal-hero-photo').evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
 
-    await page.locator('.collection-cta').click();
-    await expect(page).toHaveURL(/#coleccion$/);
-    await expect(page.locator('#collection-banner-title')).toHaveText('Tu estilo.Tu era.');
+    await expect(hero.getByRole('link', { name: 'Ver tienda' })).toHaveAttribute('href', /\/store$/);
+    await expect(page.locator('.collection-cta')).toHaveAttribute('href', /\/store$/);
+    await expect(page.locator('#collection-banner-title')).toHaveText('Son of the Dragon');
     const image = page.locator('.collection-photo');
     await image.scrollIntoViewIfNeeded();
     await expect(image).toHaveAttribute('alt', /Una chica y un chico/);
     await expect.poll(() => image.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
-    const visual = await page.locator('.collection-visual').boundingBox();
-    const copy = await page.locator('.collection-copy').boundingBox();
+    const visual = await image.boundingBox();
+    const copy = await page.locator('.collection-cta > div').boundingBox();
     if (page.viewportSize().width > 700) {
-        expect(visual.x + visual.width).toBeLessThanOrEqual(copy.x + 1);
+        expect(copy.x + copy.width).toBeLessThanOrEqual(visual.x + 1);
     } else {
-        expect(visual.y + visual.height).toBeLessThanOrEqual(copy.y + 1);
+        expect(copy.y + copy.height).toBeLessThanOrEqual(visual.y + 1);
     }
     const piece = page.locator('[data-merch-enlarge]').first();
     await piece.click();
@@ -53,8 +53,9 @@ test('Royal Pass and collection links work without JavaScript', async ({ browser
         await page.goto(`${baseURL}/`);
         await expect(page.locator('h1')).toBeVisible();
         await page.locator('.collection-cta').click();
-        await expect(page).toHaveURL(/#coleccion$/);
-        await page.locator('.royal-hero-actions .primary').click();
+        await expect(page).toHaveURL(/\/store$/);
+        await page.goBack();
+        await page.locator('.royal-hero-actions a[href$="/royals"]').click();
         await expect(page).toHaveURL(/\/royals$/);
         await expect(page.getByRole('heading', { name: 'Más cerca de Reny', exact: true })).toBeVisible();
     } finally {

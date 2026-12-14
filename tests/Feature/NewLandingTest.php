@@ -73,7 +73,7 @@ class NewLandingTest extends TestCase
         $document = new \DOMDocument;
         @$document->loadHTML('<?xml encoding="utf-8" ?>'.$response->getContent());
         $xpath = new \DOMXPath($document);
-        $discovery = $xpath->query('//section[@id="royal-pass"]//a[contains(., "Descubrir Royal Pass")]');
+        $discovery = $xpath->query('//section[@id="royal-pass"]//div[@class="royal-hero-actions"]/a[normalize-space(.)="Royal Pass"]');
         $this->assertSame(1, $discovery->length);
         $this->assertSame(route('royals'), $discovery->item(0)->getAttribute('href'));
         $this->assertSame(8, $xpath->query('//section[@id="coleccion"]//ol/li/article[@data-product-code]')->length);

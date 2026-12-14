@@ -61,12 +61,12 @@ test('navigation updates active state and preserves the music player node', asyn
     await page.goto('/music');
     await page.evaluate(() => { document.querySelector('[data-global-music-player]').dataset.browserCheck = 'persistent'; });
     const nav = page.locator(page.viewportSize().width <= 900 ? '.site-mobile-nav' : '.site-desktop-nav');
-    for (const [label, path] of [['Shop', '/store'], ['Shows', '/shows'], ['Royal Pass', '/royals'], ['Music', '/music']]) {
+    for (const [label, path, active = label] of [['Shop', '/store', 'Tienda'], ['Entradas', '/shows', 'Shows'], ['Royal Pass', '/royals'], ['Music', '/music']]) {
         if (page.viewportSize().width <= 900) await nav.locator('summary').click();
         await nav.getByRole('link', { name: label, exact: page.viewportSize().width > 900 }).click();
         await expect(page).toHaveURL(new RegExp(`${path}$`));
         await expect(page.locator('[data-global-music-player]')).toHaveAttribute('data-browser-check', 'persistent');
-        await expect(nav.getByRole('link', { name: label, exact: page.viewportSize().width > 900, includeHidden: true })).toHaveAttribute('aria-current', 'page');
+        await expect(nav.getByRole('link', { name: active, exact: page.viewportSize().width > 900, includeHidden: true })).toHaveAttribute('aria-current', 'page');
     }
     await page.goBack();
     await expect(page).toHaveURL(/\/royals$/);
@@ -91,6 +91,10 @@ test('member account and access states remain usable', async ({ page }, testInfo
 
 test('footer disclosure and keyboard skip link work', async ({ page }) => {
     await page.goto('/store');
+    const reloads = [];
+    page.on('request', request => {
+        if (new URL(request.url()).pathname === '/store') reloads.push(request.url());
+    });
     await page.keyboard.press('Tab');
     await expect(page.locator('.site-skip')).toBeFocused();
     await page.keyboard.press('Enter');
@@ -101,4 +105,5 @@ test('footer disclosure and keyboard skip link work', async ({ page }) => {
     await page.keyboard.press('Escape');
     await expect(faq).not.toHaveAttribute('open');
     await expect(faq.locator('#footer-faq-label')).toBeFocused();
+    expect(reloads).toEqual([]);
 });

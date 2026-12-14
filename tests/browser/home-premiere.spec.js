@@ -49,7 +49,7 @@ test('returning home from the app reloads the campaign and its interactions', as
     await expect(page.locator('#merch-dialog')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.locator('#merch-dialog')).toBeHidden();
-    await page.locator('.royal-hero-actions .primary').click();
+    await page.locator('.royal-hero-actions a[href$="/royals"]').click();
     await expect(page).toHaveURL(/\/royals$/);
     await page.goBack();
     await expect(page.locator('h1')).toHaveText('Más cerca. Más Reny.');
