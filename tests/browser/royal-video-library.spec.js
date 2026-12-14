@@ -79,3 +79,48 @@ test('gallery loads only the chosen preview on intent and releases it on close',
     await page.keyboard.press('Escape');
     await expect(videos.first()).not.toHaveAttribute('src', /.+/);
 });
+
+test('a pending preview starts in the same dialog once the clip is ready', async ({ page }) => {
+    let checks = 0;
+    await page.route('**/royals/videos/*/playback.mp4', route => {
+        if (route.request().method() === 'HEAD') checks++;
+        if (checks >= 2) return route.continue();
+        return route.fulfill({ status: 503, headers: { 'Retry-After': '1' } });
+    });
+    await page.goto('/royals');
+    await page.locator('[data-royal-video-open]').first().press('Enter');
+    const dialog = page.locator('dialog[open]');
+    await expect(dialog.locator('[data-royal-video-message]')).toContainText('preparando');
+    const video = dialog.locator('video');
+    await expect.poll(() => video.evaluate(node => node.currentTime)).toBeGreaterThan(0);
+    expect(await video.evaluate(node => node.duration)).toBeLessThanOrEqual(15.1);
+    await expect(dialog.locator('[data-royal-video-error]')).toBeHidden();
+    await expect(dialog.locator('[data-royal-video-message]')).toContainText('15 segundos');
+    expect(checks).toBe(2);
+});
+
+test('closing a pending clip cancels retries and a permanent error stops immediately', async ({ page }) => {
+    await page.clock.install();
+    let checks = 0;
+    let pending = true;
+    await page.route('**/royals/videos/*/playback.mp4', route => {
+        if (route.request().method() === 'HEAD') checks++;
+        return route.fulfill(pending ? { status: 503, headers: { 'Retry-After': '5' } } : { status: 404 });
+    });
+    await page.goto('/royals');
+    const trigger = page.locator('[data-royal-video-open]').first();
+    await trigger.press('Enter');
+    await expect.poll(() => checks).toBe(1);
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+    await page.clock.fastForward(10000);
+    await expect(page.locator('[data-royal-video]').first()).not.toHaveAttribute('src', /.+/);
+    expect(checks).toBe(1);
+
+    pending = false;
+    await trigger.press('Enter');
+    await expect(page.locator('dialog[open] [data-royal-video-error]')).toBeVisible();
+    await expect(page.locator('dialog[open] [data-royal-video-message]')).toBeHidden();
+    await page.clock.fastForward(10000);
+    expect(checks).toBe(2);
+});

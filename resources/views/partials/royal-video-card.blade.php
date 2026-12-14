@@ -18,13 +18,13 @@
                 data-community-video-view data-view-endpoint="{{ $media['view_endpoint'] }}"
                 data-analytics-id="{{ $media['view_key'] }}" data-analytics-type="community_video"
             ></video>
-            <p class="royal-video-error" role="status" data-royal-video-error hidden>{{ $canUsePostActions ? 'No pudimos cargar el video. Cierra y vuelve a intentarlo.' : 'El adelanto todavía no está disponible. Cierra y vuelve a intentarlo en un momento.' }}</p>
+            <p class="royal-video-error" role="status" data-royal-video-error hidden>{{ $canUsePostActions ? 'No pudimos cargar el video. Cierra y vuelve a intentarlo.' : 'No pudimos cargar el adelanto. Inténtalo más tarde.' }}</p>
         @elseif ($playable && $media['type'] === 'embed')
             <iframe data-src="{{ $media['embed_url'] }}" title="{{ $post['title'] }}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
         @endif
         @if (! $canUsePostActions)
             <div class="royal-video-upsell" data-royal-video-upsell>
-                <p data-royal-video-message>{{ $playable ? 'Estás viendo un adelanto de 15 segundos.' : 'Este video externo está disponible con Royal Pass.' }}</p>
+                <p role="status" data-royal-video-message>{{ $playable ? 'Estás viendo un adelanto de 15 segundos.' : 'Este video externo está disponible con Royal Pass.' }}</p>
                 <a class="royal-unlock-link" href="{{ route('store.checkout', ['product' => 'royal']) }}">Ver completo con Royal Pass ↗</a>
                 @guest<a href="{{ route('login') }}">Ya tengo pase · Iniciar sesión</a>@endguest
             </div>

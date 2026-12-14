@@ -3,8 +3,10 @@
 namespace App\Services\Media;
 
 use App\Enums\MediaAssetType;
+use App\Jobs\PrepareRoyalVideoPreview;
 use App\Models\MediaAsset;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Concurrency;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Symfony\Component\Process\Process;
@@ -60,20 +62,31 @@ class RoyalVideoService
         ])->save();
     }
 
-    public function previewPath(MediaAsset $video): string
+    public function previewPath(MediaAsset $video): ?string
     {
         $disk = Storage::disk(config('media.private_disk', 'local'));
         $relative = $this->previewRelativePath($video);
-        if (! $disk->exists($relative)) {
-            throw new RuntimeException('Royal video preview is still being prepared.');
-        }
 
-        return $disk->path($relative);
+        return $disk->exists($relative) ? $disk->path($relative) : null;
     }
 
     public function hasPreview(MediaAsset $video): bool
     {
-        return Storage::disk(config('media.private_disk', 'local'))->exists($this->previewRelativePath($video));
+        return $this->previewPath($video) !== null;
+    }
+
+    public function recoverMissingPreview(MediaAsset $video): void
+    {
+        // Coalesce range requests and simultaneous viewers for this exact source.
+        $key = 'royal-preview-recovery:'.basename($this->previewRelativePath($video));
+        if (! Cache::add($key, true, 90)) {
+            return;
+        }
+
+        // A stalled queue cannot repair itself. Start the same job in a separate
+        // process after the 503 response. Laravel skips failed responses by default.
+        $videoId = $video->id;
+        Concurrency::defer(static fn () => PrepareRoyalVideoPreview::dispatchSync($videoId))->always();
     }
 
     private function previewRelativePath(MediaAsset $video): string

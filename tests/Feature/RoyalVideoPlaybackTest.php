@@ -9,6 +9,7 @@ use App\Models\MediaAsset;
 use App\Models\User;
 use App\Services\Media\RoyalVideoService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Process as BackgroundProcess;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
@@ -24,6 +25,7 @@ class RoyalVideoPlaybackTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        BackgroundProcess::fake();
         Storage::fake('local');
         Storage::fake('public');
         config()->set('public_cms.cache_store', 'array');
@@ -139,6 +141,46 @@ class RoyalVideoPlaybackTest extends TestCase
         $this->get($this->video->publicUrl())->assertStatus(503)->assertHeader('Retry-After', '5');
         $this->assertFalse(app(RoyalVideoService::class)->hasPreview($this->video));
         $this->actingAs(User::factory()->royal()->create())->get($this->video->publicUrl())->assertOk();
+    }
+
+    public function test_only_playback_of_a_visible_missing_preview_starts_one_recovery_per_source(): void
+    {
+        $url = $this->video->publicUrl();
+        $this->get($url)->assertOk();
+        unlink(app(RoyalVideoService::class)->previewPath($this->video));
+        $this->head($url)->assertStatus(503)->assertHeader('Retry-After', '5');
+        $this->post->update(['status' => 'draft']);
+        $this->get($url)->assertNotFound();
+        BackgroundProcess::assertNothingRan();
+
+        $this->post->update(['status' => 'published']);
+        $this->get($url)->assertStatus(503);
+        $this->withHeader('Range', 'bytes=0-99')->get($url)->assertStatus(503);
+        BackgroundProcess::assertRanTimes(fn () => true, 1);
+
+        $this->video->update(['checksum' => 'replacement']);
+        $this->get($url)->assertStatus(503);
+        BackgroundProcess::assertRanTimes(fn () => true, 2);
+        $this->travel(91)->seconds();
+        $this->get($url)->assertStatus(503);
+        BackgroundProcess::assertRanTimes(fn () => true, 3);
+    }
+
+    public function test_deferred_recovery_runs_after_a_503_without_a_queue_worker(): void
+    {
+        // Execute the deferred callback in the test process to share the fake disk.
+        config()->set('concurrency.default', 'sync');
+        $url = $this->video->publicUrl();
+        unlink(app(RoyalVideoService::class)->previewPath($this->video));
+        $this->actingAs(User::factory()->royal()->create())->get($url)->assertOk();
+        $this->assertFalse(app(RoyalVideoService::class)->hasPreview($this->video));
+        $this->actingAs(User::factory()->create(['royal_status' => 'open']));
+        $this->get($url)->assertStatus(503)->assertHeader('Retry-After', '5');
+        $this->head($url)->assertOk()->assertHeader('Content-Type', 'video/mp4');
+        $clip = $this->get($url)->assertOk()->baseResponse->getFile()->getPathname();
+        $this->assertLessThanOrEqual(15.1, $this->duration($clip));
+        $this->assertGreaterThan(14.8, $this->duration($clip));
+        $this->withHeader('Range', 'bytes=0-99')->get($url)->assertStatus(206);
     }
 
     public function test_playback_uses_prepared_file_without_ffmpeg_and_never_encodes_a_missing_clip(): void

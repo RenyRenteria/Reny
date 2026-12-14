@@ -29,10 +29,14 @@ class RoyalVideoController extends Controller
             $path = $full
                 ? Storage::disk($video->disk)->path($video->path)
                 : $videos->previewPath($video);
+            if ($path === null && $request->isMethod('GET')) {
+                $videos->recoverMissingPreview($video);
+            }
         } catch (Throwable $exception) {
             report($exception);
-            abort(503, 'El adelanto se está preparando. Intenta de nuevo en un momento.', ['Retry-After' => '5', 'Cache-Control' => 'no-store']);
+            $path = null;
         }
+        abort_if($path === null, 503, 'El adelanto se está preparando. Intenta de nuevo en un momento.', ['Retry-After' => '5', 'Cache-Control' => 'no-store']);
 
         return response()->file($path, [
             'Content-Type' => $full ? ($video->mime_type ?: 'video/mp4') : 'video/mp4',
