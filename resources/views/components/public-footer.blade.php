@@ -1,3 +1,4 @@
+@props(['spanish' => false])
 <footer class="site-footer">
   <div class="footer-main">
     <a class="signature" href="{{ route('home') }}" aria-label="Reny Renteria, volver al inicio">
@@ -26,7 +27,7 @@
           <p class="footer-panel-title">Antes de encontrarnos.</p>
           <details class="footer-faq">
             <summary>Cómo compro mis entradas?</summary>
-            <p>Entra a <a href="{{ route('shows') }}">Shows</a>, elige el concierto y sigue el enlace de compra para consultar las opciones disponibles.</p>
+            <p>Entra a <a href="{{ route('shows') }}">{{ $spanish ? 'Entradas' : 'Shows' }}</a>, elige el concierto y sigue el enlace de compra para consultar las opciones disponibles.</p>
           </details>
           <details class="footer-faq">
             <summary>Dónde accedo a mi Royal Pass?</summary>
@@ -34,7 +35,7 @@
           </details>
           <details class="footer-faq">
             <summary>Dónde encuentro los productos disponibles?</summary>
-            <p>Consulta los lanzamientos, entradas y productos disponibles en <a href="{{ route('store') }}">Shop</a>.</p>
+            <p>Consulta los lanzamientos, entradas y productos disponibles en <a href="{{ route('store') }}">{{ $spanish ? 'Tienda' : 'Shop' }}</a>.</p>
           </details>
           <details class="footer-faq">
             <summary>Necesito ayuda con una compra</summary>
@@ -42,7 +43,7 @@
           </details>
         </div>
       </details>
-      <a href="{{ route('bio') }}">Biography</a>
+      <a href="{{ route('bio') }}">{{ $spanish ? 'Biografía' : 'Biography' }}</a>
       <details name="site-disclosure" data-site-disclosure>
         <summary id="footer-policies-label">Políticas</summary>
         <div class="footer-panel" role="region" aria-labelledby="footer-policies-label">
@@ -52,11 +53,11 @@
       </details>
     </nav>
   </div>
-  <div class="site-member"><x-member-card /></div>
+  <div class="site-member"><x-member-card :spanish="$spanish" /></div>
   <nav class="site-explore" aria-label="Más de Reny">
     <a href="{{ route('videos') }}">Videos</a>
-    <a href="{{ route('photos') }}">Photos</a>
-    <a href="{{ route('merch') }}">Merch</a>
+    <a href="{{ route('photos') }}">{{ $spanish ? 'Fotos' : 'Photos' }}</a>
+    <a href="{{ route('merch') }}">{{ $spanish ? 'Colección' : 'Merch' }}</a>
     <a href="{{ route('royals') }}">Royals</a>
   </nav>
   <div class="footer-bottom">

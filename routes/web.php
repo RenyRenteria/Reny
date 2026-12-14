@@ -97,6 +97,7 @@ Route::post('/community/clubs/{club}/messages', [CommunityInteractionController:
     ->middleware('throttle:community-chat')
     ->name('community.clubs.messages.store');
 Route::get('/shows', [PublicContentController::class, 'shows'])->name('shows');
+Route::view('/merch/dragon-wing', 'merch.dragon-wing')->name('merch.dragon-wing');
 Route::get('/merch', [PublicContentController::class, 'merch'])->name('merch');
 Route::view('/bio', 'bio')->name('bio');
 Route::view('/contacto', 'contacto')->name('contacto');
@@ -249,6 +250,8 @@ Route::post('/mux/webhook', MuxWebhookController::class)->name('mux.webhook');
 Route::post('/checkout/yoycol/{product}/quote', [App\Http\Controllers\Commerce\YoycolController::class, 'quote'])
     ->middleware('throttle:20,1')->name('yoycol.quote');
 Route::post('/checkout/merch/{code}/quote', [ManualMerchController::class, 'quote'])
-    ->middleware('throttle:20,1')->name('manual-merch.quote');
+    ->middleware('throttle:20,1')->block()->name('manual-merch.quote');
+Route::post('/checkout/merch/{code}/invalidate', [ManualMerchController::class, 'invalidate'])
+    ->middleware('throttle:60,1')->block()->name('manual-merch.invalidate');
 Route::get('/account/orders/{order}/tracking', [App\Http\Controllers\Commerce\YoycolController::class, 'tracking'])
     ->middleware('auth')->name('yoycol.tracking');

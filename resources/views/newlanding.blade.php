@@ -17,7 +17,7 @@
     'og_image' => asset('newlanding-assets/royal/reny-royal-editorial.webp'),
   ], 'fallbackTitle' => request()->routeIs('newlanding') ? 'Royal Pass · Reny Renteria' : 'Reny Renteria'])
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="/newlanding-assets/styles.css?v=20261212-album">
+  <link rel="stylesheet" href="/newlanding-assets/styles.css?v=20261214-tienda">
   @if (request()->routeIs('home'))
     @vite('resources/js/features/analytics.js')
   @endif

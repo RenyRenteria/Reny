@@ -188,7 +188,7 @@
 @endphp
 
 <!DOCTYPE html>
-<html lang="{{ $isMerchPage ? 'es' : str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ $isShowsPage ? str_replace('_', '-', app()->getLocale()) : 'es' }}">
     <head>
         <meta charset="utf-8">
         @include('partials.google-analytics')
@@ -217,20 +217,20 @@
                             <span>Nos vemos frente al escenario.</span>
                         </section>
                     @else
+                        @include('partials.store-official-merch')
+                    @endif
+
+                    @if (! $isShowsPage && ! $isMerchPage)
                         <section class="public-page-intro" aria-labelledby="store-page-title">
-                            <p>{{ $pageSettings['eyebrow'] ?? 'Official Store' }}</p>
-                            <h1 id="store-page-title">{{ $pageSettings['title'] ?? 'Shows and releases' }}</h1>
-                            <strong>{{ $pageSettings['subtitle'] ?? 'Tickets, music and limited products' }}</strong>
+                            <p>{{ $pageSettings['eyebrow'] ?? 'Tienda oficial' }}</p>
+                            <h2 id="store-page-title">{{ $pageSettings['title'] ?? 'Conciertos y lanzamientos' }}</h2>
+                            <strong>{{ $pageSettings['subtitle'] ?? 'Entradas, música y ediciones limitadas' }}</strong>
                             <span>{{ $pageSettings['description'] ?? '' }}</span>
                             @if (filled($pageSettings['cover_url'] ?? null))
                                 <img src="{{ $pageSettings['cover_url'] }}" alt="{{ $pageSettings['cover_alt'] ?? '' }}">
                             @endif
                         </section>
                     @endif
-
-                    @unless ($isShowsPage)
-                        @include('partials.store-official-merch')
-                    @endunless
 
                     @if ($storefrontSlots->isNotEmpty())
                     <section class="storefront" aria-label="{{ $isShowsPage ? 'Shows' : ($isMerchPage ? 'Merch oficial' : 'Store products') }}">
@@ -356,7 +356,7 @@
                     <x-royal-pass-banner :pass="$royalPass" :show-images="false" />
                 </div>
             </main>
-            <x-public-footer />
+            <x-public-footer :spanish="! $isShowsPage" />
         </div>
 
         @include('partials.store-checkout-modals')

@@ -1,10 +1,11 @@
 @php
+    $spanish = request()->routeIs('store', 'merch', 'merch.dragon-wing') || request()->is('store/checkout/merch-*');
     $navigation = [
-        ['label' => 'Shop', 'url' => route('store'), 'active' => request()->routeIs('store*', 'merch', 'yoycol.*')],
-        ['label' => 'Shows', 'url' => route('shows'), 'active' => request()->routeIs('shows')],
+        ['label' => $spanish ? 'Tienda' : 'Shop', 'url' => route('store'), 'active' => request()->routeIs('store*', 'merch', 'merch.dragon-wing', 'yoycol.*')],
+        ['label' => $spanish ? 'Entradas' : 'Shows', 'url' => route('shows'), 'active' => request()->routeIs('shows')],
         ['label' => 'Royal Pass', 'url' => route('royals'), 'active' => request()->routeIs('royals', 'community.*', 'royal.*')],
-        ['label' => 'Music', 'url' => route('music'), 'active' => request()->routeIs('music*', 'videos', 'photos')],
-        ['label' => 'My Account', 'url' => route('account.show'), 'active' => request()->routeIs('account.*', 'points.*', 'login', 'register', 'password.*')],
+        ['label' => $spanish ? 'Música' : 'Music', 'url' => route('music'), 'active' => request()->routeIs('music*', 'videos', 'photos')],
+        ['label' => $spanish ? 'Mi cuenta' : 'My Account', 'url' => route('account.show'), 'active' => request()->routeIs('account.*', 'points.*', 'login', 'register', 'password.*')],
     ];
 @endphp
 <header class="site-header" id="top">

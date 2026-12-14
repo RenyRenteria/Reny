@@ -1,10 +1,10 @@
 @php
   $navigation = [
-    ['label' => 'Shop', 'url' => route('store')],
-    ['label' => 'Shows', 'url' => route('shows')],
+    ['label' => 'Tienda', 'url' => route('store')],
+    ['label' => 'Entradas', 'url' => route('shows')],
     ['label' => 'Royal Pass', 'url' => route('royals')],
-    ['label' => 'Music', 'url' => route('music')],
-    ['label' => 'My Account', 'url' => route('account.show')],
+    ['label' => 'Música', 'url' => route('music')],
+    ['label' => 'Mi cuenta', 'url' => route('account.show')],
   ];
 @endphp
 <header class="masthead" role="banner">

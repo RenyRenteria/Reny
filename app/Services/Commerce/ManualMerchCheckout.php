@@ -6,6 +6,7 @@ use App\Models\ManualMerchCheckout as Checkout;
 use App\Models\Order;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -80,6 +81,8 @@ class ManualMerchCheckout
         $product = app(OfficialMerch::class)->manualProduct($code);
         abort_unless($product, 404);
         $data = $request->validate([
+            'flow_id' => ['required_with:revision', 'uuid'],
+            'revision' => ['required_with:flow_id', 'integer', 'min:1'],
             'variant_id' => ['required', Rule::in($product['sizes'])],
             'quantity' => ['required', 'integer', 'min:1', 'max:10'],
             'shipping_acknowledged' => ['accepted'],
@@ -97,23 +100,55 @@ class ManualMerchCheckout
         ]);
         $shipping = $this->shippingFor($product, $data['address']['country'], (int) $data['quantity']);
         $subtotal = $product['amount_cents'] * (int) $data['quantity'];
+        $key = $this->flowKey($request, $code, $data['flow_id'] ?? 'default');
+        $revision = $data['revision'] ?? (Cache::get($key)['revision'] ?? 0) + 1;
+        $this->assertNewRevision($key, $revision);
+
         $quote = Checkout::create([
             'id' => (string) Str::uuid(), 'product_code' => $code,
             'session_hash' => $this->sessionHash($request),
             'amount_cents' => $subtotal + $shipping['amount_cents'],
             'expires_at' => now()->addMinutes(config('manual_merch.quote_minutes')),
             'snapshot' => [
+                'flow_id' => $data['flow_id'] ?? 'default',
                 'address' => $data['address'], 'variant' => $data['variant_id'],
                 'quantity' => (int) $data['quantity'], 'unit_price_cents' => $product['amount_cents'],
                 'subtotal_cents' => $subtotal, 'shipping' => $shipping,
             ],
         ]);
 
+        Cache::put($key, ['revision' => $revision, 'id' => $quote->id], $quote->expires_at);
+
         return ['quote_id' => $quote->id, 'expires_at' => $quote->expires_at->toIso8601String(),
             'subtotal_cents' => $subtotal, 'shipping_cents' => $shipping['amount_cents'],
             'shipping_label' => $shipping['code'] === 'separate' ? 'Quoted and paid separately' : null,
             'amount_cents' => $quote->amount_cents, 'currency' => 'USD',
             'shipping_level' => $shipping['code'], 'levels' => [$shipping]];
+    }
+
+    // The two write routes use Laravel's session lock. Keep only the latest
+    // revision for each form, including edits sent before a quote returns.
+    public function invalidate(Request $request, string $code): void
+    {
+        $data = $request->validate([
+            'flow_id' => ['required', 'uuid'],
+            'revision' => ['required', 'integer', 'min:1'],
+        ]);
+        $key = $this->flowKey($request, $code, $data['flow_id']);
+        $this->assertNewRevision($key, $data['revision']);
+        Cache::put($key, ['revision' => $data['revision'], 'id' => null], now()->addMinutes(config('manual_merch.quote_minutes')));
+    }
+
+    private function flowKey(Request $request, string $code, string $flow): string
+    {
+        return 'merch:'.hash('sha256', $this->sessionHash($request).'|'.$code.'|'.$flow);
+    }
+
+    private function assertNewRevision(string $key, int $revision): void
+    {
+        if ($revision <= (Cache::get($key)['revision'] ?? 0)) {
+            throw ValidationException::withMessages(['shipping' => 'La cotización cambió. Confirma el total otra vez.']);
+        }
     }
 
     // Called within the transaction creating the order, so each quote is consumed once.
@@ -133,6 +168,10 @@ class ManualMerchCheckout
             throw ValidationException::withMessages(['shipping' => 'Please confirm your delivery details again before paying.']);
         }
         $snapshot = $quote->snapshot;
+        $key = $this->flowKey($request, $quote->product_code, $snapshot['flow_id'] ?? 'default');
+        if ((Cache::get($key)['id'] ?? null) !== $quote->id) {
+            throw ValidationException::withMessages(['shipping' => 'La cotización cambió. Confirma el total otra vez.']);
+        }
         if ($snapshot['unit_price_cents'] !== $product['amount_cents']
             || ! in_array($snapshot['variant'], $product['sizes'], true)
             || $snapshot['shipping'] !== $this->shippingFor($product, $snapshot['address']['country'], $snapshot['quantity'])) {

@@ -9,6 +9,8 @@ use App\Models\YoycolProduct;
 use App\Services\Commerce\OfficialMerch;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class ManualMerchCheckoutTest extends TestCase
@@ -40,7 +42,8 @@ class ManualMerchCheckoutTest extends TestCase
         foreach ($pieces as $piece) {
             $product = app(OfficialMerch::class)->manualProduct($piece['code']);
             $this->get('/store/checkout/'.$product['key'])->assertOk()
-                ->assertSee($piece['name'])->assertSee('Confirm total')->assertSee('Shipping is not included.');
+                ->assertSee(str_replace('Hoodie ', 'Sudadera ', $piece['name']))
+                ->assertSee('Confirmar total')->assertSee('El envío se cotiza y cobra por separado');
             $this->assertFileExists(public_path(parse_url($product['image_url'], PHP_URL_PATH)));
         }
         $this->get('/store/checkout/merch-DRAGON-WING')->assertSee('US3')->assertSee('US13');
@@ -106,7 +109,8 @@ class ManualMerchCheckoutTest extends TestCase
                 ->assertSee('Consultar Dragon Wing Sneaker')
                 ->assertDontSee('/store/checkout/merch-DRAGON-WING');
             foreach (config('official_merch.products') as $piece) {
-                $response->assertSee('aria-label="Comprar '.$piece['name'].'"', false)
+                $name = in_array($path, ['/store', '/merch'], true) ? str_replace('Hoodie ', 'Sudadera ', $piece['name']) : $piece['name'];
+                $response->assertSee('aria-label="Comprar '.$name.'"', false)
                     ->assertSee(route('store.checkout', 'merch-'.$piece['code']));
             }
         }
@@ -135,7 +139,7 @@ class ManualMerchCheckoutTest extends TestCase
             ->assertSee('/store/checkout/merch-T02')->assertDontSee('/store/checkout/merch-DRAGON-WING');
         $this->get('/store/checkout/merch-DRAGON-WING')->assertNotFound();
         $this->postJson('/checkout/merch/DRAGON-WING/quote', $this->address())->assertNotFound();
-        $this->get('/store/checkout/merch-T02')->assertOk()->assertSee('Standard shipping')
+        $this->get('/store/checkout/merch-T02')->assertOk()->assertSee('Envío estándar')
             ->assertSee('data-first="1192" data-additional="595"', false)->assertDontSee('value="CN"', false);
 
         $request = $this->address();
@@ -307,6 +311,90 @@ class ManualMerchCheckoutTest extends TestCase
             ->withSession(['admin_authenticated_at' => now()->timestamp])
             ->get(route('admin.manual-merch.orders'))->assertOk()
             ->assertSee('Test Street 123')->assertSee('No despachar')->assertSee('Pendiente de cotizar');
+    }
+
+    public static function edits(): array
+    {
+        return [
+            'quantity' => ['PA', 2, 1787, 9787],
+            'country' => ['US', 1, 1099, 5099],
+            'both' => ['US', 2, 1705, 9705],
+        ];
+    }
+
+    #[DataProvider('edits')]
+    public function test_only_the_latest_quote_can_start_payment(string $country, int $quantity, int $shipping, int $total): void
+    {
+        config(['manual_merch.shipping_mode' => 'yoycol_standard']);
+        $this->fakePaypal();
+        $first = $this->quote()->assertJsonPath('amount_cents', 5192)->json('quote_id');
+        $latest = $this->quote([
+            'address' => [...$this->address()['address'], 'country' => $country],
+            'quantity' => $quantity,
+        ])->assertJsonPath('amount_cents', $total)->assertJsonPath('shipping_cents', $shipping)->json('quote_id');
+
+        $this->postJson('/checkout/paypal/orders', [...$this->customer(), 'manual_merch_quote_id' => $first])
+            ->assertUnprocessable()->assertJsonValidationErrors('shipping');
+        $this->assertDatabaseCount('orders', 0);
+        Http::assertNothingSent();
+
+        $payment = [...$this->customer(), 'customer_country' => $country, 'manual_merch_quote_id' => $latest];
+        $this->postJson('/checkout/paypal/orders', $payment)
+            ->assertOk()->assertJsonPath('paypal_order_id', 'PAYPAL-MANUAL');
+        $this->postJson('/checkout/paypal/orders', $payment)
+            ->assertUnprocessable()->assertJsonValidationErrors('shipping');
+        $this->assertDatabaseCount('orders', 1);
+        Http::assertSentCount(2); // One token request and one PayPal order, even on retry.
+        Http::assertSent(fn ($r) => $r->url() === 'https://paypal.test/v2/checkout/orders'
+            && $r['purchase_units'][0]['shipping']['address']['country_code'] === $country
+            && $r['purchase_units'][0]['items'][0]['quantity'] === (string) $quantity
+            && $r['purchase_units'][0]['amount']['currency_code'] === 'USD'
+            && $r['purchase_units'][0]['amount']['breakdown']['item_total']['value'] === number_format($quantity * 40, 2, '.', '')
+            && $r['purchase_units'][0]['amount']['breakdown']['shipping']['value'] === number_format($shipping / 100, 2, '.', '')
+            && $r['purchase_units'][0]['amount']['value'] === number_format($total / 100, 2, '.', ''));
+    }
+
+    public function test_edit_rejects_old_and_late_quotes_but_does_not_cancel_another_tab(): void
+    {
+        $this->fakePaypal();
+        $flow = (string) Str::uuid();
+        $other = (string) Str::uuid();
+        $first = $this->quote(['flow_id' => $flow, 'revision' => 1])->json('quote_id');
+        $second = $this->quote(['flow_id' => $other, 'revision' => 1])->json('quote_id');
+        $this->postJson('/checkout/merch/V3-T07/invalidate', ['flow_id' => $flow, 'revision' => 3])->assertOk();
+        $this->postJson('/checkout/merch/V3-T07/quote', [...$this->address(), 'flow_id' => $flow, 'revision' => 2])
+            ->assertUnprocessable()->assertJsonValidationErrors('shipping');
+        $this->postJson('/checkout/paypal/orders', [...$this->customer(), 'manual_merch_quote_id' => $first])
+            ->assertUnprocessable()->assertJsonValidationErrors('shipping');
+        Http::assertNothingSent();
+        $this->postJson('/checkout/paypal/orders', [...$this->customer(), 'manual_merch_quote_id' => $second])->assertOk();
+    }
+
+    public function test_approved_sizes_and_guide_are_rendered_on_the_real_checkout(): void
+    {
+        config(['manual_merch.shipping_mode' => 'yoycol_standard']);
+        foreach (config('official_merch.products') as $piece) {
+            $base = config('official_merch.yoycol_bases.'.$piece['yoycol_base_code']);
+            $html = $this->get('/store/checkout/merch-'.$piece['code'])->assertOk()
+                ->assertSeeInOrder(['data-estimate-total', 'Ingresar mi dirección', 'id="address" hidden', 'name="firstName"'], false)
+                ->assertDontSee('Vista de prueba')->getContent();
+            $dom = new \DOMDocument;
+            @$dom->loadHTML($html);
+            $xpath = new \DOMXPath($dom);
+            $this->assertSame(count($base['sizes']), $xpath->query('//input[@name="variant_id"]')->length);
+            $checked = $xpath->query('//input[@name="variant_id" and @checked]');
+            if ($piece['code'] === 'GORRA-DRAGON-GRIS') {
+                $this->assertSame('M', $checked->item(0)->getAttribute('value'));
+                $this->assertSame(0, $xpath->query('//dialog[@id="size-guide"]')->length);
+            } else {
+                $this->assertSame(0, $checked->length);
+                $this->assertSame($base['sizes'], array_keys($base['measurements']));
+                $this->assertSame(count($base['sizes']), $xpath->query('//tr[@data-size]')->length);
+            }
+        }
+        $this->get('/merch/dragon-wing')->assertOk()->assertSee('Consultar envío')
+            ->assertSee(route('contacto'), false)->assertDontSee('data-quote-url')->assertDontSee('data-paypal-buttons');
+        Http::assertNothingSent();
     }
 
     private function address(): array

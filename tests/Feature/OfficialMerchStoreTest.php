@@ -27,8 +27,8 @@ class OfficialMerchStoreTest extends TestCase
                 ['V3-T07', 'Camiseta Marfil vivo', 40],
                 ['V3-T02', 'Camiseta Dragón sombra', 40],
                 ['T02', 'Camiseta Luna roja', 40],
-                ['V3-H07', 'Hoodie Marfil vivo', 70],
-                ['H07', 'Hoodie Reliquia', 70],
+                ['V3-H07', 'Sudadera Marfil vivo', 70],
+                ['H07', 'Sudadera Reliquia', 70],
                 ['V3-J09', 'Chaqueta Ceniza', 70],
                 ['GORRA-DRAGON-GRIS', 'Gorra Dragón gris', 20],
                 ['DRAGON-WING', 'Dragon Wing Sneaker', 179],
@@ -36,9 +36,9 @@ class OfficialMerchStoreTest extends TestCase
                 preg_match('/<article data-official-product="'.preg_quote($code, '/').'">(.*?)<\/article>/s', $html, $matches);
                 $this->assertNotEmpty($matches);
                 $this->assertStringContainsString($name, $matches[1]);
-                $this->assertStringContainsString('US$'.$price.' <span>USD</span>', $matches[1]);
+                $this->assertStringContainsString('<strong id="price-'.$code.'">US$'.$price.'</strong>', $matches[1]);
                 $this->assertStringNotContainsString('data-buy=', $matches[1]);
-                preg_match('/href="([^"]+-1536.webp)"/', $matches[1], $image);
+                preg_match('/src="([^"]+-768.webp)"/', $matches[1], $image);
                 $this->assertFileExists(public_path($image[1]));
             }
         }

@@ -43,10 +43,10 @@ class PageSettingsService
                 'description' => 'Videos y momentos exclusivos de Reny. Mira un adelanto de 15 segundos y disfruta los videos completos con Royal Pass.',
             ],
             'store' => [
-                'eyebrow' => 'Official Store',
-                'title' => 'Shows and releases',
-                'subtitle' => 'Tickets, music and limited products',
-                'description' => 'Buy directly from the same catalog used by checkout.',
+                'eyebrow' => 'Tienda oficial',
+                'title' => 'Conciertos y lanzamientos',
+                'subtitle' => 'Entradas, música y ediciones limitadas',
+                'description' => 'Encuentra las fechas de Reny y escucha sus últimos lanzamientos.',
             ],
         ];
 

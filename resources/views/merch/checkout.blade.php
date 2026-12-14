@@ -1,71 +1,116 @@
-@extends('yoycol.layout')
-@section('title', $product['title'])
+@php
+    $name = str_replace('Hoodie ', 'Sudadera ', $product['title']);
+    $base = config('official_merch.yoycol_bases.'.$product['yoycol_base_code']);
+    $single = count($product['sizes']) === 1;
+    $separate = $shipping['code'] === 'separate';
+    $shippingLabel = match ($shipping['code']) {
+        'yoycol_standard' => 'Envío estándar',
+        'included' => 'Envío incluido',
+        default => 'Envío',
+    };
+@endphp
+@extends('merch.layout', [
+    'name' => $name,
+    'price' => $product['amount_cents'] / 100,
+    'photo' => Str::beforeLast($product['image_url'], '-768.webp'),
+])
+
+@section('benefits')
+    <p class="piece-benefit"><x-merch-crown /> Incluye un mes de Royal Pass</p>
+    @isset($base['note'])<p>{{ $base['note'] }}</p>@endisset
+@endsection
+
 @section('content')
-<a href="{{ route('merch') }}" class="yoycol-back">← Back to merch</a>
-<div class="yoycol-checkout" data-yoycol-checkout
+<section class="piece-checkout" data-yoycol-checkout
     data-quote-field="manual_merch_quote_id"
-    data-success-message="{{ $shipping['code'] === 'separate' ? 'Product payment confirmed. Our team will contact you to quote and collect shipping before dispatch.' : 'Payment confirmed. Our team will contact you about your delivery.' }}"
+    data-success-message="{{ $separate ? 'Pago del producto confirmado. Te contactaremos para cotizar y cobrar el envío antes del despacho.' : 'Pago confirmado. Te contactaremos para coordinar la entrega.' }}"
     data-quote-url="{{ route('manual-merch.quote', $product['source_id']) }}"
+    data-flow-id="{{ Str::uuid() }}"
+    data-invalidate-url="{{ route('manual-merch.invalidate', $product['source_id']) }}"
     data-create-url="{{ route('checkout.paypal.orders') }}"
     data-capture-url="{{ route('checkout.paypal') }}"
     data-cancel-url="{{ route('checkout.paypal.orders.cancel') }}"
     data-product-key="{{ $product['key'] }}"
-    data-paypal-client="{{ config('services.paypal.client_id') }}">
-    <section class="yoycol-product">
-        @if ($product['image_url'])<img data-product-image src="{{ $product['image_url'] }}" alt="{{ $product['title'] }}">@endif
-        <p class="yoycol-eyebrow">OFFICIAL MERCH · MADE TO ORDER</p>
-        <h1>{{ $product['title'] }}</h1>
-        <p>{{ 'Your order will be handled by the Reny Renteria team.' }}</p>
-        <strong class="yoycol-price">${{ number_format($product['amount_cents'] / 100, 2) }} USD</strong>
-        <p>{{ $shipping['description'] }}</p><p>Includes one month of Royal Pass.</p>
-        <p>Our team handles preparation and delivery. Import duties and local import taxes, if applicable, are paid by the recipient.</p>
-    </section>
-    <section class="yoycol-panel" aria-label="Delivery and payment">
-        <h2>Your delivery</h2>
-        <form data-shipping-form>
-            <fieldset>
-                <div class="yoycol-fields">
-                    <label class="yoycol-wide">Size
-                        <select name="variant_id" required>
-                            @foreach ($product['sizes'] as $size)
-                                <option value="{{ $size }}">{{ $size }}</option>
-                            @endforeach
-                        </select>
-                    </label>
-                    <label>Quantity<input name="quantity" type="number" min="1" max="10" value="1" required></label>
-                    <label>Country<select name="country" autocomplete="country" required>
-                        <option value="">Select country</option>
-                        @foreach ($destinations as $code => $country)
-                            <option value="{{ $code }}" @isset($country['first']) data-first="{{ $country['first'] }}" data-additional="{{ $country['additional'] }}" @endisset>{{ $country['name'] }}</option>
-                        @endforeach
-                    </select></label>
-                    @if ($shipping['code'] === 'yoycol_standard')
-                        <small class="yoycol-wide" data-standard-rates aria-live="polite">Select a country to see standard shipping rates.</small>
-                    @endif
-                    <label>First name<input name="firstName" autocomplete="given-name" maxlength="60" required></label>
-                    <label>Last name<input name="lastName" autocomplete="family-name" maxlength="60" required></label>
-                    <label class="yoycol-wide">Email<input name="email" type="email" autocomplete="email" value="{{ auth()->user()?->email }}" maxlength="255" required></label>
-                    <label class="yoycol-wide">Delivery phone<input name="phone" type="tel" autocomplete="tel" placeholder="+50760000000" pattern="\+[1-9][0-9]{6,14}" required><small>Include country code. Used for delivery.</small></label>
-                    <label class="yoycol-wide">Street address<input name="address1" autocomplete="address-line1" maxlength="200" required></label>
-                    <label class="yoycol-wide">Apartment / suite (optional)<input name="address2" autocomplete="address-line2" maxlength="200"></label>
-                    <label>City<input name="city" autocomplete="address-level2" maxlength="100" required></label>
-                    <label>State / province<input name="province" autocomplete="address-level1" maxlength="100" required></label>
-                    <label>Postal code<input name="zip" autocomplete="postal-code" maxlength="20" required></label>
+    data-paypal-client="{{ config('services.paypal.client_id') }}"
+    data-unit-cents="{{ $product['amount_cents'] }}"
+    data-shipping-mode="{{ $shipping['code'] }}"
+    data-shipping-cents="{{ $shipping['amount_cents'] ?? '' }}">
+    <form data-shipping-form method="post" action="{{ route('manual-merch.quote', $product['source_id']) }}">
+        @csrf
+        <fieldset>
+            <div class="piece-line">
+                <h2 id="size-title">{{ $single ? 'Talla disponible' : 'Elige tu talla' }}</h2>
+                @isset($base['measurements'])
+                    <button type="button" class="piece-guide" aria-haspopup="dialog" aria-controls="size-guide">Guía de tallas</button>
+                @endisset
+            </div>
+            <div class="piece-sizes" role="radiogroup" aria-labelledby="size-title" aria-describedby="size-warning">
+                @foreach ($product['sizes'] as $size)
+                    <label><input type="radio" name="variant_id" value="{{ $size }}" @checked($single) required>{{ $size }}</label>
+                @endforeach
+            </div>
+            <p id="size-warning" role="alert"></p>
+            <div class="piece-fields">
+                <div>
+                    <span id="piece-units">Cantidad</span>
+                    <div class="piece-stepper" role="group" aria-labelledby="piece-units">
+                        <button type="button" data-step="-1" aria-label="Quitar una unidad" disabled>−</button>
+                        <input name="quantity" type="hidden" value="1">
+                        <output data-count>1</output>
+                        <button type="button" data-step="1" aria-label="Añadir una unidad">+</button>
+                    </div>
                 </div>
-                <label class="yoycol-check"><input name="shipping_acknowledged" type="checkbox" required> {{ $shipping['description'] }}</label>
-                <button class="yoycol-button" type="submit">Confirm total</button>
-            </fieldset>
-        </form>
-        <div data-quote-summary hidden>
-            <label hidden>Shipping<select data-shipping-level></select></label>
-            <p data-shipping-estimate></p>
-            <dl class="yoycol-totals"><div><dt>Products</dt><dd data-subtotal></dd></div><div><dt>Shipping</dt><dd data-shipping></dd></div><div><dt>Pay now</dt><dd data-total></dd></div></dl>
-            <p>Pay securely with PayPal. We will save your size and delivery details with your order.</p>
-        </div>
-        <p data-checkout-status role="status" aria-live="polite"></p>
-        <div data-paypal-buttons></div>
-        <a data-account-link class="yoycol-button" hidden>View my order</a>
-        <noscript>Enable JavaScript to confirm your delivery details and pay.</noscript>
-    </section>
-</div>
+                <label>Enviar a
+                    <select name="country" autocomplete="country" required>
+                        @foreach ($destinations as $code => $country)
+                            <option value="{{ $code }}" @selected($code === 'PA') @isset($country['first']) data-first="{{ $country['first'] }}" data-additional="{{ $country['additional'] }}" @endisset>{{ $country['name'] }}</option>
+                        @endforeach
+                    </select>
+                </label>
+            </div>
+            <div class="piece-bill" aria-live="polite" aria-atomic="true">
+                <div class="piece-line"><span>Subtotal</span><strong data-estimate-subtotal></strong></div>
+                <div class="piece-line"><span>{{ $shippingLabel }}</span><strong data-estimate-shipping></strong></div>
+                <div class="piece-line piece-total"><span>{{ $separate ? 'Total sin envío' : 'Total estimado' }}</span><strong data-estimate-total></strong></div>
+            </div>
+            @if ($separate)
+                <p>El envío se cotiza y cobra por separado antes del despacho.</p>
+            @endif
+            <p>No incluye posibles impuestos de importación.</p>
+            <div data-next-step>
+                <button type="button" class="piece-button" aria-controls="address" aria-expanded="false">Ingresar mi dirección <x-merch-arrow /></button>
+                <p>Pagarás con PayPal en el último paso.</p>
+            </div>
+            <div id="address" hidden>
+                <h2>Tu dirección</h2>
+                <div class="piece-address">
+                    <label>Nombre<input name="firstName" autocomplete="given-name" maxlength="60" required></label>
+                    <label>Apellido<input name="lastName" autocomplete="family-name" maxlength="60" required></label>
+                    <label class="wide">Correo electrónico<input name="email" type="email" autocomplete="email" value="{{ auth()->user()?->email }}" maxlength="255" required></label>
+                    <label class="wide">Teléfono de entrega<input name="phone" type="tel" autocomplete="tel" placeholder="+50760000000" pattern="\+[1-9][0-9]{6,14}" required><small>Incluye el código de país.</small></label>
+                    <label class="wide">Dirección<input name="address1" autocomplete="address-line1" maxlength="200" required></label>
+                    <label class="wide">Apartamento o local (opcional)<input name="address2" autocomplete="address-line2" maxlength="200"></label>
+                    <label>Ciudad<input name="city" autocomplete="address-level2" maxlength="100" required></label>
+                    <label>Provincia o estado<input name="province" autocomplete="address-level1" maxlength="100" required></label>
+                    <label>Código postal<input name="zip" autocomplete="postal-code" maxlength="20" required></label>
+                </div>
+                <label class="piece-ack"><input name="shipping_acknowledged" type="checkbox" required> {{ app(\App\Services\Commerce\OfficialMerch::class)->shippingNote() }}</label>
+                <button class="piece-button" type="submit">Confirmar total</button>
+            </div>
+        </fieldset>
+    </form>
+    @isset($base['measurements'])
+        @include('merch.size-guide')
+    @endisset
+    <div data-quote-summary class="piece-bill" hidden>
+        <h2>Total confirmado</h2>
+        <div class="piece-line"><span>Subtotal</span><strong data-subtotal></strong></div>
+        <div class="piece-line"><span>{{ $shippingLabel }}</span><strong data-shipping></strong></div>
+        <div class="piece-line piece-total"><span>Pagar ahora</span><strong data-total></strong></div>
+    </div>
+    <p data-checkout-status role="status" tabindex="-1"></p>
+    <div data-paypal-buttons></div>
+    <a data-account-link class="piece-button" hidden>Ver mi pedido</a>
+    <noscript>Activa JavaScript para confirmar tu dirección y pagar.</noscript>
+</section>
 @endsection

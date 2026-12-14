@@ -14,6 +14,7 @@ import {
 } from './music-player.js';
 import { initializePhotoInteractions } from './photos.js';
 import { initializeCommunityInteractions } from './community.js';
+import { initializeMerchCheckout } from './yoycol-checkout.js';
 import { initializeStoreInteractions } from './checkout.js';
 import { syncPublicPageBody } from './public-page-body.js';
 import { syncPublicPageHead } from './public-page-head.js';
@@ -95,16 +96,23 @@ const isPersistentPublicPath = (url) => {
         '/store',
         '/shows',
         '/merch',
+        '/merch/dragon-wing',
         '/bio',
         '/contacto',
     ]);
 
     return paths.has(url.pathname)
+        || url.pathname.startsWith('/store/checkout/merch-')
         || url.pathname.startsWith('/album/')
         || url.pathname.startsWith('/community/clubs/');
 };
 
-const navigatePublicPage = async (url, { push = true } = {}) => {
+// Fragment links (e.g. skip to content) also fire popstate. Keep the active
+// form, focus and player intact when the document itself has not changed.
+const pageKey = url => url.pathname + url.search;
+let renderedPage = pageKey(window.location);
+
+const navigatePublicPage = async (url, { push = true, fromCollection = false } = {}) => {
     const root = publicPageRoot();
 
     if (!root) {
@@ -132,6 +140,7 @@ const navigatePublicPage = async (url, { push = true } = {}) => {
         }
 
         root.replaceWith(nextRoot);
+        renderedPage = pageKey(url);
         syncPublicPageFragments(nextDocument);
         document.title = nextDocument.title;
         document.documentElement.lang = nextDocument.documentElement.lang || 'en';
@@ -142,10 +151,13 @@ const navigatePublicPage = async (url, { push = true } = {}) => {
         }
 
         if (push) {
-            window.history.pushState({}, '', url.href);
+            window.history.pushState({ fromCollection }, '', url.href);
         }
 
-        window.scrollTo({ top: 0, behavior: 'auto' });
+        const origin = window.history.state?.collection;
+        window.scrollTo({ top: origin?.scroll ?? 0, behavior: 'instant' });
+        if (origin) document.getElementById(origin.id)?.focus({ preventScroll: true });
+        else nextRoot.querySelector('.piece-detail')?.focus({ preventScroll: true });
         trackEvent('page_view', {
             title: document.title,
             referrer: null,
@@ -180,7 +192,15 @@ document.addEventListener('click', async (event) => {
 
     event.preventDefault();
 
-    const navigated = await navigatePublicPage(url);
+    if (link.hasAttribute('data-collection-back') && history.state?.fromCollection) {
+        history.back();
+        return;
+    }
+    const fromCollection = link.matches('.collection-card') && url.pathname !== '/contacto';
+    if (fromCollection) {
+        history.replaceState({ ...history.state, collection: { id: link.id, scroll: scrollY } }, '');
+    }
+    const navigated = await navigatePublicPage(url, { fromCollection });
 
     if (!navigated) {
         window.location.assign(url.href);
@@ -190,7 +210,7 @@ document.addEventListener('click', async (event) => {
 window.addEventListener('popstate', () => {
     const url = new URL(window.location.href);
 
-    if (isPersistentPublicPath(url)) {
+    if (isPersistentPublicPath(url) && pageKey(url) !== renderedPage) {
         navigatePublicPage(url, { push: false }).catch(() => {});
     }
 });
@@ -225,6 +245,7 @@ function initializePublicPage(root = document) {
     initializePhotoInteractions(root);
     initializeCommunityInteractions(root);
     initializeStoreInteractions(root);
+    initializeMerchCheckout(root);
 }
 
 document.addEventListener('DOMContentLoaded', () => {

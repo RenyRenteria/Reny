@@ -22,3 +22,19 @@ document.addEventListener('click', (event) => {
         }
     }
 });
+
+document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-piece-photo]');
+    if (!button) return;
+    const section = button.closest('section');
+    const link = section.querySelector('[data-store-merch-image]');
+    const image = link.querySelector('img');
+    for (const item of section.querySelectorAll('[data-piece-photo]')) {
+        item.setAttribute('aria-pressed', String(item === button));
+    }
+    link.href = button.dataset.piecePhoto;
+    image.removeAttribute('srcset');
+    image.removeAttribute('sizes');
+    image.src = link.href;
+    image.alt = link.dataset.productName + ', ' + button.getAttribute('aria-label');
+});

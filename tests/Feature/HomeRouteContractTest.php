@@ -16,7 +16,7 @@ class HomeRouteContractTest extends TestCase
             ->assertSee('data-analytics-screen="home"', false)
             ->assertSee('Reny Renteria', false)
             ->assertSee('Más Reny.')
-            ->assertSee('Descubrir Royal Pass')
+            ->assertSee('Ver tienda')->assertSee(route('store'), false)
             ->assertDontSee('<iframe', false)
             ->assertSee('Royal Pass')
             ->assertSee(route('shows'), false)
