@@ -18,6 +18,21 @@ const openVideo = async (page) => {
     return video;
 };
 
+test('the Royal video dialog stays centered when the viewport height changes', async ({ page }) => {
+    await page.goto('/royals');
+    await page.locator('[data-royal-video-open]').last().click();
+    const dialog = page.locator('[data-royal-video-dialog][open]');
+    await expect(dialog).toBeVisible();
+
+    const viewport = page.viewportSize();
+    for (const height of [viewport.height, 360]) {
+        await page.setViewportSize({ width: viewport.width, height });
+        const box = await dialog.boundingBox();
+        expect(Math.abs(box.x + box.width / 2 - viewport.width / 2)).toBeLessThan(1);
+        expect(Math.abs(box.y + box.height / 2 - height / 2)).toBeLessThan(1);
+    }
+});
+
 test('a qualifying preview is recorded without returning or displaying total views', async ({ page }) => {
     const recorded = page.waitForResponse(response =>
         response.request().method() === 'POST' && response.url().endsWith('/views'));
