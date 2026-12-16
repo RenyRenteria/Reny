@@ -159,6 +159,8 @@ test('each advertised Royal preview plays on the first request without a prepara
         await expect(card.locator('[data-royal-video-error]')).toBeHidden();
         await page.keyboard.press('Escape');
         await expect(card.locator('dialog')).not.toBeVisible();
+        // The close event restores focus asynchronously before the next Enter.
+        await expect(preview).not.toHaveAttribute('src', /.+/);
     }
     expect(requests.length).toBeGreaterThanOrEqual(3);
     for (const [method, status] of requests) {

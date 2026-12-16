@@ -28,9 +28,17 @@ class RoyalPreviewValidator
 
     public function targetDuration(string $source): float
     {
-        $info = $this->probe($source);
-        // WebM often only reports a container duration.
-        $duration = (float) ($info['streams'][0]['duration'] ?? $info['format']['duration'] ?? 0);
+        $info = $this->probe($source, includePackets: true);
+        $duration = (float) ($info['streams'][0]['duration'] ?? 0);
+        if ($duration <= 0) {
+            // Browser recordings can omit duration entirely. Measure just the
+            // video packets near the start, even if audio continues longer.
+            $start = (float) ($info['streams'][0]['start_time'] ?? 0);
+            foreach ($info['packets'] ?? [] as $packet) {
+                $end = (float) ($packet['pts_time'] ?? 0) + (float) ($packet['duration_time'] ?? 0);
+                $duration = max($duration, $end - $start);
+            }
+        }
         if (! isset($info['streams'][0]) || $duration <= 0) {
             throw new RuntimeException('Cannot determine Royal video duration.');
         }
@@ -63,11 +71,14 @@ class RoyalPreviewValidator
         ], JSON_THROW_ON_ERROR);
     }
 
-    private function probe(string $path): array
+    private function probe(string $path, bool $includePackets = false): array
     {
+        $entries = 'stream=codec_name,start_time,duration:format=duration,format_name';
         $probe = new Process([
             config('media.ffprobe_binary'), '-v', 'error', '-select_streams', 'v:0',
-            '-show_entries', 'stream=codec_name,duration:format=duration,format_name', '-of', 'json', $path,
+            ...($includePackets ? ['-read_intervals', '%+'.(RoyalVideoService::PREVIEW_SECONDS + 1)] : []),
+            '-show_entries', $entries.($includePackets ? ':packet=pts_time,duration_time' : ''),
+            '-of', 'json', $path,
         ]);
         $probe->setTimeout(3)->mustRun();
 
