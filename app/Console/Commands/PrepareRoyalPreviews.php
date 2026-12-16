@@ -5,13 +5,14 @@ namespace App\Console\Commands;
 use App\Models\MediaAsset;
 use App\Services\Media\RoyalVideoService;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class PrepareRoyalPreviews extends Command
 {
     protected $signature = 'royal:prepare-previews';
 
-    protected $description = 'Prepare missing Royal previews before visitors play them';
+    protected $description = 'Verify all Royal videos and repair missing or invalid previews';
 
     public function handle(RoyalVideoService $videos): int
     {
@@ -24,8 +25,8 @@ class PrepareRoyalPreviews extends Command
                     $prepared++;
                 }
             } catch (Throwable $exception) {
-                report($exception);
-                $this->error('Could not prepare video '.$video->id.'. Check the application log.');
+                $this->error('Royal video '.$video->id.' failed validation or preparation.');
+                Log::error('Could not prepare Royal preview.', ['video_id' => $video->id, 'exception' => $exception]);
                 $failed++;
             }
         }

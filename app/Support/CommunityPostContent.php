@@ -69,7 +69,7 @@ class CommunityPostContent
 
     /**
      * @param  array<int, mixed>  $values
-     * @return array<int, array{type:string,url:string,embed_url?:string,poster_url?:string,label:string}>
+     * @return array<int, array{type:string,url:string,embed_url?:string,poster_url?:string,preview_seconds?:int,label:string}>
      */
     public static function normalizeMediaUrls(array $values): array
     {
@@ -92,6 +92,10 @@ class CommunityPostContent
                 $posterUrl = is_string($value['poster_url'] ?? null)
                     ? self::safeUrl($value['poster_url'])
                     : null;
+
+                if (isset($value['preview_seconds'])) {
+                    $media['preview_seconds'] = (int) $value['preview_seconds'];
+                }
 
                 return $posterUrl ? [...$media, 'poster_url' => $posterUrl] : $media;
             })

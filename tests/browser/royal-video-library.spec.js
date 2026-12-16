@@ -139,3 +139,32 @@ test('closing a pending clip cancels retries and a permanent error stops immedia
     await page.clock.fastForward(10000);
     expect(checks).toBe(2);
 });
+
+test('each advertised Royal preview plays on the first request without a preparation retry', async ({ page }) => {
+    const requests = [];
+    page.on('response', response => {
+        if (response.url().endsWith('/playback.mp4')) {
+            requests.push([response.request().method(), response.status()]);
+        }
+    });
+
+    await page.goto('/royals');
+    const cards = page.locator('.royal-video-card').filter({ has: page.locator('video[data-preview="true"]') });
+    expect(await cards.count()).toBeGreaterThanOrEqual(3);
+    for (const card of await cards.all()) {
+        const preview = card.locator('video');
+        await card.locator('[data-royal-video-open]').press('Enter');
+        await expect.poll(() => preview.evaluate(video => video.currentTime)).toBeGreaterThan(0);
+        expect(await preview.evaluate(video => video.duration)).toBeLessThanOrEqual(15);
+        await expect(card.locator('[data-royal-video-error]')).toBeHidden();
+        await page.keyboard.press('Escape');
+        await expect(card.locator('dialog')).not.toBeVisible();
+        // The close event restores focus asynchronously before the next Enter.
+        await expect(preview).not.toHaveAttribute('src', /.+/);
+    }
+    expect(requests.length).toBeGreaterThanOrEqual(3);
+    for (const [method, status] of requests) {
+        expect(method).toBe('GET');
+        expect([200, 206]).toContain(status);
+    }
+});
