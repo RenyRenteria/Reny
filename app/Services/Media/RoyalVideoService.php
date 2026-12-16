@@ -17,6 +17,8 @@ class RoyalVideoService
 
     private const PREVIEW_VERSION = '720p-v2';
 
+    public function __construct(private readonly RoyalPreviewValidator $validator) {}
+
     public function protect(MediaAsset $video): void
     {
         if ($video->type !== MediaAssetType::Video || ! $video->path) {
@@ -59,20 +61,38 @@ class RoyalVideoService
             'disk' => $privateDisk,
             'is_public' => false,
             'metadata' => [...($video->metadata ?? []), 'royal_video' => true],
-        ])->save();
+        ]);
+        $queuesOnSave = $video->isDirty(['disk', 'path', 'checksum', 'metadata']);
+        $video->save();
+
+        // A new link to an existing protected asset need not change its row.
+        if (! $queuesOnSave && ! $this->hasPreview($video)) {
+            PrepareRoyalVideoPreview::dispatch($video->id);
+        }
     }
 
     public function previewPath(MediaAsset $video): ?string
     {
-        $disk = Storage::disk(config('media.private_disk', 'local'));
-        $relative = $this->previewRelativePath($video);
-
-        return $disk->exists($relative) ? $disk->path($relative) : null;
+        return $this->hasPreview($video) ? $this->path($video) : null;
     }
 
     public function hasPreview(MediaAsset $video): bool
     {
-        return $this->previewPath($video) !== null;
+        return $this->previewSeconds($video) !== null;
+    }
+
+    public function previewSeconds(MediaAsset $video): ?int
+    {
+        if (! $video->path || ! Storage::disk($video->disk)->exists($video->path)) {
+            return null;
+        }
+
+        return $this->validator->verifiedSeconds($this->path($video));
+    }
+
+    private function path(MediaAsset $video): string
+    {
+        return Storage::disk(config('media.private_disk', 'local'))->path($this->previewRelativePath($video));
     }
 
     public function recoverMissingPreview(MediaAsset $video): void
@@ -99,41 +119,67 @@ class RoyalVideoService
     public function preparePreview(MediaAsset $video): string
     {
         $disk = Storage::disk(config('media.private_disk', 'local'));
-        $relative = $this->previewRelativePath($video);
-        $path = $disk->path($relative);
+        $path = $this->path($video);
 
-        return Cache::lock('royal-preview:'.basename($relative), 80)->block(5, function () use ($video, $disk, $relative, $path): string {
-            if ($disk->exists($relative)) {
+        return Cache::lock('royal-preview:'.basename($path), 86)->block(2, function () use ($video, $disk, $path): string {
+            if ($this->hasPreview($video)) {
                 return $path;
             }
+            $source = Storage::disk($video->disk)->path($video->path);
+            $target = $this->validator->targetDuration($source);
             $disk->makeDirectory('royal-previews');
+
+            // Adopt intact previews from before validation without re-encoding.
+            $proof = null;
+            if (is_file($path) && ! is_file($path.'.json')) {
+                try {
+                    $proof = $this->validator->validate($path, $target);
+                } catch (RuntimeException) {
+                    // Repair this legacy clip from the private source below.
+                }
+            }
+
             $temporary = $path.'.tmp.mp4';
             try {
-                // Re-encode: stream-copy can retain frames beyond the cutoff.
-                $process = new Process([
-                    (string) config('media.video_thumbnails.ffmpeg_binary', 'ffmpeg'),
-                    '-hide_banner', '-loglevel', 'error', '-y',
-                    '-i', Storage::disk($video->disk)->path($video->path),
-                    '-t', (string) self::PREVIEW_SECONDS,
-                    '-map', '0:v:0', '-map', '0:a:0?',
-                    '-vf', "scale=w='min(720,iw)':h='min(720,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2,fps=30",
-                    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '28',
-                    '-maxrate', '1200k', '-bufsize', '2400k', '-pix_fmt', 'yuv420p',
-                    '-c:a', 'aac', '-b:a', '96k', '-ac', '2', '-map_metadata', '-1',
-                    '-movflags', '+faststart', $temporary,
-                ]);
-                $process->setTimeout(60);
-                $process->mustRun();
-                if (! rename($temporary, $path)) {
-                    throw new RuntimeException('Cannot save Royal video preview.');
+                if ($proof === null) {
+                    $this->encode($source, $target, $temporary);
+                    $proof = $this->validator->validate($temporary, $target);
+                    if (! rename($temporary, $path)) {
+                        throw new RuntimeException('Cannot save Royal video preview.');
+                    }
+                }
+
+                if (file_put_contents($path.'.tmp.json', $proof) !== strlen($proof)
+                    || ! rename($path.'.tmp.json', $path.'.json')) {
+                    throw new RuntimeException('Cannot save Royal preview validation.');
                 }
 
                 return $path;
             } finally {
-                if (is_file($temporary)) {
-                    unlink($temporary);
+                foreach ([$temporary, $path.'.tmp.json'] as $file) {
+                    if (is_file($file)) {
+                        unlink($file);
+                    }
                 }
             }
         });
+    }
+
+    private function encode(string $source, float $target, string $temporary): void
+    {
+        // Re-encode: stream-copy can retain frames beyond the cutoff.
+        $process = new Process([
+            (string) config('media.video_thumbnails.ffmpeg_binary', 'ffmpeg'),
+            '-hide_banner', '-loglevel', 'error', '-y',
+            '-xerror', '-i', $source,
+            '-t', (string) $target,
+            '-map', '0:v:0', '-map', '0:a:0?',
+            '-vf', "scale=w='min(720,iw)':h='min(720,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2,fps=30",
+            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '28',
+            '-maxrate', '1200k', '-bufsize', '2400k', '-pix_fmt', 'yuv420p',
+            '-c:a', 'aac', '-b:a', '96k', '-ac', '2', '-map_metadata', '-1',
+            '-movflags', '+faststart', $temporary,
+        ]);
+        $process->setTimeout(60)->mustRun();
     }
 }

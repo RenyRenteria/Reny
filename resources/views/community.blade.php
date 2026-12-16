@@ -38,7 +38,7 @@
 
                 <header class="royal-library-heading">
                     <div><p>ROYAL PASS</p><h1>Más cerca de Reny</h1></div>
-                    <p>{{ $canUsePostActions ? 'Tu pase está activo. Disfruta los videos completos.' : 'Mira los primeros 15 segundos. Vive la historia completa con Royal Pass.' }}</p>
+                    <p>{{ $canUsePostActions ? 'Tu pase está activo. Disfruta los videos completos.' : 'Mira adelantos de hasta 15 segundos. Vive la historia completa con Royal Pass.' }}</p>
                 </header>
                 <div class="community-experience royal-library">
                     <section class="community-feed-panel" aria-label="Videos y publicaciones de Reny">

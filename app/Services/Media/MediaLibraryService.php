@@ -153,9 +153,9 @@ class MediaLibraryService
             'type' => $asset->type->value,
             'title' => $attributes['title'] ?? $asset->title,
             'alt_text' => $attributes['alt_text'] ?? $asset->alt_text,
-            'is_public' => (bool) ($attributes['is_public'] ?? $asset->is_public),
+            // Only the permanent asset should queue a preview, after the swap commits.
+            'is_public' => ! data_get($asset->metadata, 'royal_video') && ($attributes['is_public'] ?? $asset->is_public),
             'duration_seconds' => $asset->duration_seconds,
-            'metadata' => $asset->metadata ?? [],
         ], [$file])->first();
 
         if (! $replacement instanceof MediaAsset) {
@@ -183,7 +183,7 @@ class MediaLibraryService
                     'processing_status' => $replacement->processing_status,
                     'uploaded_by_id' => $actor->id,
                     'metadata' => [
-                        ...($replacement->metadata ?? []),
+                        ...($asset->metadata ?? []),
                         'replaced_at' => now()->toISOString(),
                     ],
                 ])->save();
