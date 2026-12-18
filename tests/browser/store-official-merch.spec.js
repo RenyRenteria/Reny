@@ -88,7 +88,7 @@ test('the real landing, shop and merch link to the same manual checkout', async 
 
 test('size, measurements, limits and estimates precede personal information', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('link', { name: 'Ver tienda', exact: true }).click();
+    await page.getByRole('link', { name: 'Ver toda la tienda', exact: true }).click();
     await page.getByRole('link', { name: 'Comprar Camiseta Marfil vivo' }).click();
     const next = page.getByRole('button', { name: 'Ingresar mi dirección' });
     await next.click();

@@ -73,9 +73,13 @@ class NewLandingTest extends TestCase
         $document = new \DOMDocument;
         @$document->loadHTML('<?xml encoding="utf-8" ?>'.$response->getContent());
         $xpath = new \DOMXPath($document);
-        $discovery = $xpath->query('//section[@id="royal-pass"]//div[@class="royal-hero-actions"]/a[normalize-space(.)="Royal Pass"]');
-        $this->assertSame(1, $discovery->length);
-        $this->assertSame(route('royals'), $discovery->item(0)->getAttribute('href'));
+        foreach (['V3-H07' => 'US$70', 'V3-T02' => 'US$40'] as $code => $price) {
+            $dialog = $xpath->query('//dialog[@id="details-'.$code.'" and not(@open)]')->item(0);
+            $this->assertNotNull($dialog);
+            $this->assertSame($price, $xpath->evaluate('string(.//strong)', $dialog));
+            $this->assertSame(route('contacto'), $xpath->evaluate('string(.//a[normalize-space(.)="Consultar"]/@href)', $dialog));
+            $this->assertSame('#piece-'.$code, $xpath->evaluate('string(//a[@data-piece-dialog="details-'.$code.'"]/@href)'));
+        }
         $this->assertSame(8, $xpath->query('//section[@id="coleccion"]//ol/li/article[@data-product-code]')->length);
         $this->assertSame(0, $xpath->query('//section[@id="coleccion"]//input[@name="dragon-size"]')->length);
         $this->assertSame(1, $xpath->query('//dialog[@id="dragon-dialog" and not(@open)]')->length);
