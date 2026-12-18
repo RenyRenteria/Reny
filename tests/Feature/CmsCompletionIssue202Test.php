@@ -427,7 +427,7 @@ class CmsCompletionIssue202Test extends TestCase
         $this->get('/store')->assertOk()->assertSee('$23');
         $this->get('/')
             ->assertOk()
-            ->assertSee('Más Reny.')
+            ->assertSee('Ver colección')
             ->assertDontSee('Festival de la Rosa Dorada')
             ->assertDontSee('data-buy-price-value="23.00"', false);
         $this->get(route('store.checkout', ['product' => 'listening']))

@@ -98,6 +98,7 @@ class RoyalPassAccessMatrixTest extends TestCase
 
         $this->get('/')
             ->assertOk()
-            ->assertSee('newlanding-assets/royal/reny-royal-editorial.webp', false);
+            ->assertSee('href="'.route('royals').'"', false)
+            ->assertDontSee('newlanding-assets/royal/reny-royal-editorial.webp', false);
     }
 }

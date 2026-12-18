@@ -32,7 +32,7 @@ class OfficialMerchSizesTest extends TestCase
             $document = new \DOMDocument;
             @$document->loadHTML('<?xml encoding="utf-8" ?>'.$html);
             $xpath = new \DOMXPath($document);
-            $this->assertSame(7, $xpath->query('//*[@data-merch-sizes]')->length);
+            $this->assertSame(7, $xpath->query('//article[@data-official-product]//*[@data-merch-sizes]')->length);
             $this->assertSame(1, $xpath->query('//*[@data-merch-product-note]')->length);
 
             foreach ($expected as $code => [$base, $sizes]) {

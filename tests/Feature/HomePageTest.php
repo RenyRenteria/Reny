@@ -10,29 +10,30 @@ class HomePageTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_home_promotes_the_approved_landing_and_keeps_discovery_out_of_checkout(): void
+    public function test_home_leads_with_the_collection_and_keeps_royal_pass_in_navigation(): void
     {
         $response = $this->get('/')->assertOk()->assertViewIs('newlanding')
-            ->assertSee('Más cerca.')
-            ->assertSee('Más Reny.')
-            ->assertSee('Ver tienda')
-            ->assertSee('Son of the Dragon')
+            ->assertSee('Ver colección')
+            ->assertDontSee('Ya soy Royal')
+            ->assertDontSee('desde US$20')
+            ->assertDontSee('id="coleccion-banner"', false)
             ->assertDontSee('data-home-video=', false);
 
         $dom = new \DOMDocument;
         @$dom->loadHTML('<?xml encoding="utf-8" ?>'.$response->getContent());
         $xpath = new \DOMXPath($dom);
-        $this->assertSame('royal-pass', $xpath->query('//main/section')->item(0)->getAttribute('id'));
+        $this->assertSame('Son of the Dragon', $xpath->evaluate('string(//main/section[1]//h1)'));
+        $this->assertSame('#coleccion', $xpath->evaluate('string(//main/section[1]//a[normalize-space(.)="Ver colección"]/@href)'));
+        $this->assertSame('coleccion', $xpath->evaluate('string(//main/section[2]/@id)'));
         $this->assertSame(1, $xpath->query('//h1')->length);
         $this->assertSame(8, $xpath->query('//article[@data-product-code]')->length);
-        $this->assertSame(route('royals'), $xpath->query('//div[@class="royal-hero-actions"]/a[normalize-space(.)="Royal Pass"]')->item(0)->getAttribute('href'));
-        $this->assertSame(route('royals'), $xpath->query('//a[contains(., "Ya soy Royal")]')->item(0)->getAttribute('href'));
+        $this->assertSame(2, substr_count($response->getContent(), 'Royal Pass'));
 
         foreach (['Navegación principal', 'Navegación principal móvil'] as $label) {
             $links = $xpath->query('//nav[@aria-label="'.$label.'"]/a');
             $this->assertCount(5, $links);
             $this->assertSame([
-                route('store'), route('shows'), route('royals'), route('music'), route('account.show'),
+                '#coleccion', route('shows'), route('music'), route('royals'), route('account.show'),
             ], array_map(fn ($link) => $link->getAttribute('href'), iterator_to_array($links)));
         }
     }
@@ -57,7 +58,7 @@ class HomePageTest extends TestCase
             ->assertHeaderMissing('X-Robots-Tag')
             ->assertDontSee('noindex')
             ->assertSee('<link rel="canonical" href="'.route('home').'">', false)
-            ->assertSee('property="og:image"', false)
+            ->assertSee('property="og:image" content="'.asset('newlanding-assets/merch/son-of-the-dragon.webp').'"', false)
             ->assertSee('name="description"', false);
         $this->assertSame(1, substr_count($home->getContent(), '<title>'));
 
@@ -74,8 +75,8 @@ class HomePageTest extends TestCase
                 $this->actingAs($user);
             }
             $this->get('/')->assertOk()
-                ->assertSee('Más Reny.')
-                ->assertSee('Ya soy Royal')
+                ->assertSee('Ver colección')
+                ->assertSee('href="'.route('royals').'"', false)
                 ->assertSee('href="'.route('account.show').'"', false)
                 ->assertDontSee('data-buy="royal"', false);
         }
@@ -89,7 +90,7 @@ class HomePageTest extends TestCase
 
         $this->get(route('admin.site-editor.preview', ['page' => 'home']))
             ->assertOk()
-            ->assertSee('Más Reny.')
+            ->assertSee('Ver colección')
             ->assertSee('Take a bite')
             ->assertSee('Vista previa privada de la portada')
             ->assertSee('<title>Reny Renteria</title>', false)

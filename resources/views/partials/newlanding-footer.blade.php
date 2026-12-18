@@ -29,10 +29,6 @@
             <p>Entra a <a href="{{ route('shows') }}">Shows</a>, elige el concierto y sigue el enlace de compra para consultar las opciones disponibles.</p>
           </details>
           <details class="footer-faq">
-            <summary>Dónde accedo a mi Royal Pass?</summary>
-            <p>Si ya eres miembro, entra a <a href="{{ route('royals') }}">Royals</a> con tu cuenta. También puedes <a href="{{ route('store.checkout', ['product' => 'royal']) }}">conocer el Royal Pass</a>.</p>
-          </details>
-          <details class="footer-faq">
             <summary>Cómo compro una pieza de la colección?</summary>
             <p>En <a href="{{ route('merch') }}">Merch</a>, elige Comprar, selecciona tu talla y confirma el total antes de pagar con PayPal. Revisa cómo se cobra el envío en la ficha de cada pieza.</p>
           </details>
