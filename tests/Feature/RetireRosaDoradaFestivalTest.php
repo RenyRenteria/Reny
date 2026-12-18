@@ -30,6 +30,8 @@ class RetireRosaDoradaFestivalTest extends TestCase
 
     public function test_migration_archives_festival_and_hides_linked_and_legacy_slots_without_touching_purchases(): void
     {
+        // The festival must still be upcoming when we verify its visibility before migration.
+        $this->travelTo(now()->setDate(2026, 12, 15));
         $takeover = app(TakeoverPresaleSeeder::class)->seed();
         $festival = EditorialContent::factory()->published()->create([
             'type' => ContentType::Event,
