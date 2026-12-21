@@ -224,7 +224,7 @@ class CommunityPostCmsTest extends TestCase
             ->assertSee('playsinline', false);
     }
 
-    public function test_community_video_uses_its_generated_thumbnail_even_when_the_post_has_a_cover(): void
+    public function test_publishing_a_new_cover_updates_the_video_card_and_player_until_removed(): void
     {
         Storage::fake('public');
         $reny = $this->communityEditor();
@@ -252,9 +252,59 @@ class CommunityPostCmsTest extends TestCase
 
         $this->get('/royals')
             ->assertOk()
-            ->assertSee('poster="'.url($thumbnail->publicUrl()).'"', false)
-            ->assertDontSee('poster="'.url($cover->publicUrl()).'"', false)
+            ->assertSee('poster="'.url($cover->publicUrl()).'"', false);
+
+        $update = route('admin.site-editor.community-posts.update', $post);
+        $this->patch($update, $this->postPayload([
+            'title' => $post->title,
+            'cover_image' => UploadedFile::fake()->image('replacement.png', 720, 960),
+        ]))->assertSessionHasNoErrors()->assertSessionHas('status', 'Post "Video con portada" publicado.');
+
+        $post->refresh();
+        $replacement = $post->mediaAssets->firstWhere('id', $post->metadata['image_asset_id']);
+        $this->assertNotSame($cover->id, $replacement->id);
+        $poster = url($replacement->publicUrl());
+
+        $this->getJson('/api/public-content/community')
+            ->assertOk()
+            ->assertJsonPath('posts.0.media_items.0.poster_url', $poster);
+        $this->get('/royals')
+            ->assertOk()
+            ->assertSee('<img src="'.$poster.'"', false)
+            ->assertSee('poster="'.$poster.'"', false)
+            ->assertDontSee($cover->publicUrl(), false)
+            ->assertDontSee($thumbnail->publicUrl(), false)
             ->assertSee($video->publicUrl(), false);
+
+        $this->patch($update, $this->postPayload(['remove_cover' => '1']))
+            ->assertSessionHasNoErrors();
+
+        $this->get('/royals')
+            ->assertOk()
+            ->assertSee('<img src="'.url($thumbnail->publicUrl()).'"', false)
+            ->assertSee('poster="'.url($thumbnail->publicUrl()).'"', false)
+            ->assertDontSee($poster, false)
+            ->assertSee($video->publicUrl(), false);
+    }
+
+    public function test_multi_video_posts_keep_each_videos_own_thumbnail(): void
+    {
+        Storage::fake('public');
+        $this->actingAsAdmin($this->communityEditor())
+            ->post(route('admin.site-editor.community-posts.store'), $this->postPayload([
+                'cover_image' => UploadedFile::fake()->image('post-cover.jpg'),
+                'attachments' => [
+                    UploadedFile::fake()->create('first.mp4', 256, 'video/mp4'),
+                    UploadedFile::fake()->create('second.mp4', 256, 'video/mp4'),
+                ],
+            ]))->assertSessionHasNoErrors();
+
+        $thumbnails = EditorialContent::query()->sole()->mediaAssets->where('type', MediaAssetType::Thumbnail);
+        $this->assertCount(2, $thumbnails);
+        $response = $this->get('/royals')->assertOk();
+        foreach ($thumbnails as $thumbnail) {
+            $response->assertSee('poster="'.url($thumbnail->publicUrl()).'"', false);
+        }
     }
 
     public function test_thumbnail_backfill_repairs_a_legacy_community_video_without_a_poster(): void
