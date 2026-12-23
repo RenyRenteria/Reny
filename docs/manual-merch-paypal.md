@@ -45,7 +45,7 @@ cache. If sizes start differing, pause the affected base by removing its rates
 until size-specific pricing is available. The site does not check individual
 postal codes or include import duties.
 
-Seven designs have rates across 147 destinations. China has no Standard rate
+Eight designs have rates across 147 destinations. China has no Standard rate
 for these bases. A missing rate still closes checkout for that item and destination.
 
 Dragon Wing is the sole exception in standard mode. A pair costs USD 179
@@ -56,7 +56,7 @@ using the order details in the CMS. No supplier order is placed automatically.
 
 ## Activation in Laravel Forge
 
-With PayPal configured and supplier checkout off, all eight pieces
+With PayPal configured and supplier checkout off, all nine pieces
 offer **Comprar** by default. Missing or blank shipping mode
 selects `yoycol_standard`. No extra environment entries are required in this case.
 An explicit `MANUAL_MERCH_ENABLED=false` still pauses manual sales. Other shipping
@@ -78,7 +78,7 @@ invalid shipping policy, keeps the manual checkout and quote endpoints closed.
 
 3. Save with `php artisan config:cache` selected. The repository's normal
    deployment script also refreshes the cache via `php artisan optimize`.
-4. Check `/merch` for eight **Comprar** links. Dragon Wing should show USD 179.00
+4. Check `/merch` for nine **Comprar** links. Dragon Wing should show USD 179.00
    per pair and shipping payable separately. Two Marfil vivo T-shirts to
    Panama should show USD 80.00 plus USD 17.87 shipping, USD 97.87 in total.
    Stop before approving a live payment. To pause sales, set both enabled

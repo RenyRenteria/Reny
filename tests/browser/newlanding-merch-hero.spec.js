@@ -7,7 +7,7 @@ test('one merch campaign leads into the catalog and Royal Pass stays in the menu
     const hero = page.locator('main > section').first();
     await expect(page.locator('h1')).toHaveCount(1);
     await expect(hero.getByRole('heading', { level: 1 })).toHaveText('Son of the Dragon');
-    await expect(hero).not.toContainText(/Royal Pass|8 piezas|desde US\$20/i);
+    await expect(hero).not.toContainText(/Royal Pass|\d+ piezas|desde US\$20/i);
     await expect(page.locator('.countdown, #coleccion-banner')).toHaveCount(0);
     const image = hero.getByRole('img', { name: /Reny Rentería con la camiseta/ });
     await expect.poll(() => image.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
