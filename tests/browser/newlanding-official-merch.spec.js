@@ -5,6 +5,7 @@ const products = [
     ['Camiseta Dragón sombra', 'US$40'],
     ['Camiseta Luna roja', 'US$40'],
     ['Sudadera Marfil vivo', 'US$70'],
+    ['Sudadera Dragón sombra', 'US$70'],
     ['Sudadera Reliquia', 'US$70'],
     ['Chaqueta Ceniza', 'US$70'],
     ['Gorra Dragón gris', 'US$20'],
@@ -16,9 +17,9 @@ test('official designs display approved prices and open their own image with foc
     page.on('pageerror', error => errors.push(error.message));
     page.on('request', request => { if (request.method() !== 'GET') writes.push(request.url()); });
     await page.goto('/newlanding');
-    await expect(page.locator('#coleccion article')).toHaveCount(8);
-    await expect(page.locator('#coleccion .piece-line span')).toHaveText('8 piezas');
-    await expect(page.locator('#coleccion [data-merch-sizes]')).toHaveCount(7);
+    await expect(page.locator('#coleccion article')).toHaveCount(products.length + 1);
+    await expect(page.locator('#coleccion .piece-line span')).toHaveText('9 piezas');
+    await expect(page.locator('#coleccion [data-merch-sizes]')).toHaveCount(products.length);
     await expect(page.locator('[data-product-code="V3-J09"] [data-merch-product-note]')).toHaveText('Forro interior naranja');
     const dialog = page.locator('#merch-dialog');
     for (const [name, price] of products) {
@@ -74,7 +75,7 @@ test('official designs and prices remain available without JavaScript', async ({
 test('home and store share the same responsive cards and checkout links', async ({ page }) => {
     await page.goto('/');
     const grid = page.getByRole('list', { name: 'Colección oficial de Reny' });
-    await expect(grid.locator(':scope > li')).toHaveCount(8);
+    await expect(grid.locator(':scope > li')).toHaveCount(products.length + 1);
     await expect(page.locator('#dragon-dialog')).toBeHidden();
     await expect(page.locator('.dragon-product')).toBeHidden();
     await expect(page.locator('#coleccion')).not.toContainText('Talla US');

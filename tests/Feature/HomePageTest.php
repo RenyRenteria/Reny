@@ -26,7 +26,7 @@ class HomePageTest extends TestCase
         $this->assertSame('#coleccion', $xpath->evaluate('string(//main/section[1]//a[normalize-space(.)="Ver colección"]/@href)'));
         $this->assertSame('coleccion', $xpath->evaluate('string(//main/section[2]/@id)'));
         $this->assertSame(1, $xpath->query('//h1')->length);
-        $this->assertSame(8, $xpath->query('//article[@data-product-code]')->length);
+        $this->assertSame(9, $xpath->query('//article[@data-product-code]')->length);
         $this->assertSame(2, substr_count($response->getContent(), 'Royal Pass'));
 
         foreach (['Navegación principal', 'Navegación principal móvil'] as $label) {

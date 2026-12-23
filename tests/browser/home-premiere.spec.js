@@ -13,7 +13,7 @@ test('homepage keeps its canonical, assets and page view analytics', async ({ pa
     await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /^http:\/\/127\.0\.0\.1:8000\/?$/);
     await expect.poll(() => analytics.some(event => event.name === 'page_view' && event.payload.screen === 'home')).toBe(true);
-    await expect(page.locator('[data-product-code]')).toHaveCount(8);
+    await expect(page.locator('[data-product-code]')).toHaveCount(9);
     await page.goto('/newlanding');
     await expect(page.locator('h1')).toHaveText('Son of the Dragon');
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');

@@ -30,7 +30,7 @@ class ManualMerchCheckoutTest extends TestCase
         Http::preventStrayRequests();
     }
 
-    public function test_all_eight_pieces_open_checkout_without_supplier_credentials_or_catalog(): void
+    public function test_all_pieces_open_checkout_without_supplier_credentials_or_catalog(): void
     {
         $pieces = app(OfficialMerch::class)->pieces();
         foreach (['/', '/newlanding', '/store', '/merch'] as $path) {
@@ -101,7 +101,7 @@ class ManualMerchCheckoutTest extends TestCase
         $this->postJson('/checkout/merch/V3-T07/quote', $this->address())->assertNotFound();
     }
 
-    public function test_standard_storefront_offers_the_same_eight_checkouts_on_every_page(): void
+    public function test_standard_storefront_offers_the_same_checkouts_on_every_page(): void
     {
         config(['manual_merch.shipping_mode' => 'yoycol_standard']);
         foreach (['/', '/newlanding', '/store', '/merch'] as $path) {
@@ -136,7 +136,7 @@ class ManualMerchCheckoutTest extends TestCase
     {
         config(['manual_merch.shipping_mode' => 'yoycol_standard']);
         $links = app(OfficialMerch::class)->checkoutLinks();
-        $this->assertCount(8, $links);
+        $this->assertCount(9, $links);
         $this->get('/merch')->assertSee('El envío estándar de Yoycol')
             ->assertSee('/store/checkout/merch-T02')->assertSee('/store/checkout/merch-DRAGON-WING');
         $this->get('/store/checkout/merch-T02')->assertOk()->assertSee('Envío estándar')
@@ -150,7 +150,7 @@ class ManualMerchCheckoutTest extends TestCase
         config(['yoycol_standard.3MTXZB23.A area' => [1192, null]]);
         $this->postJson('/checkout/merch/T02/quote', $this->address())->assertUnprocessable();
         config(['yoycol_standard.3MTXZB23' => []]);
-        $this->assertCount(5, app(OfficialMerch::class)->checkoutLinks());
+        $this->assertCount(6, app(OfficialMerch::class)->checkoutLinks());
         $this->get('/store/checkout/merch-T02')->assertNotFound();
         $this->assertDatabaseCount('manual_merch_checkouts', 0);
         Http::assertNothingSent();
@@ -195,6 +195,7 @@ class ManualMerchCheckoutTest extends TestCase
         foreach ([
             ['V3-T07', 'PA', 1, 1192], ['T02', 'US', 3, 1099 + 2 * 606],
             ['V3-T02', 'GB', 2, 857 + 364], ['V3-H07', 'MX', 2, 2299 + 1723],
+            ['HOODIE-DRAGON-SOMBRA', 'PA', 2, 2211 + 1614],
             ['H07', 'AU', 1, 2008], ['V3-J09', 'CO', 10, 3953 + 9 * 2943],
             ['GORRA-DRAGON-GRIS', 'CA', 2, 804 + 202],
         ] as [$code, $country, $quantity, $shipping]) {
@@ -205,6 +206,22 @@ class ManualMerchCheckoutTest extends TestCase
                 ->assertJsonPath('shipping_cents', $shipping)->assertJsonPath('shipping_level', 'yoycol_standard');
         }
         Http::assertNothingSent();
+    }
+
+    public function test_dragon_sombra_hoodie_has_its_own_quote_and_paypal_item(): void
+    {
+        config(['manual_merch.shipping_mode' => 'yoycol_standard']);
+        $this->fakePaypal('92.11');
+        $quote = $this->postJson('/checkout/merch/HOODIE-DRAGON-SOMBRA/quote', [...$this->address(), 'variant_id' => '6XL'])
+            ->assertOk()->assertJsonPath('subtotal_cents', 7000)->assertJsonPath('amount_cents', 9211);
+        $payload = [...$this->customer(), 'manual_merch_quote_id' => $quote->json('quote_id')];
+
+        $this->postJson('/checkout/paypal/orders', [...$payload, 'product_keys' => ['merch-V3-T02']])->assertUnprocessable();
+        Http::assertNothingSent();
+        $this->postJson('/checkout/paypal/orders', [...$payload, 'product_keys' => ['merch-HOODIE-DRAGON-SOMBRA']])->assertOk();
+        Http::assertSent(fn ($r) => $r->url() === 'https://paypal.test/v2/checkout/orders'
+            && $r['purchase_units'][0]['items'][0]['name'] === 'Hoodie Dragón sombra · 6XL'
+            && $r['purchase_units'][0]['amount']['value'] === '92.11');
     }
 
     public function test_standard_shipping_is_rechecked_before_sending_the_total_to_paypal(): void

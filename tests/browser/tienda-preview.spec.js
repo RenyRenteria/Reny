@@ -20,7 +20,7 @@ test.beforeEach(async ({ page, context }, testInfo) => {
     await expect(page.getByRole('link', { name: 'Ver tienda' })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tienda oficial');
-    await expect(page.getByRole('link', { name: /Comprar$/ })).toHaveCount(8);
+    await expect(page.getByRole('link', { name: /Comprar$/ })).toHaveCount(9);
 });
 
 test('preview requires a size and updates the price before the address step', async ({ page }) => {
@@ -52,18 +52,18 @@ test('preview requires a size and updates the price before the address step', as
 
 test('preview preserves the catalog on return and shows Dragon Wing with shipping paid separately', async ({ page }) => {
     const cards = page.locator('.card');
-    await expect(cards).toHaveCount(8);
-    for (let i = 0; i < 8; i++) {
-        const card = cards.nth(i);
+    await expect(cards).toHaveCount(9);
+    for (const card of await cards.all()) {
+        const href = await card.getAttribute('href');
         await card.scrollIntoViewIfNeeded();
         const y = await page.evaluate(() => scrollY);
         await card.click();
         await expect(page.locator('#photo')).toBeVisible();
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
-        if (i < 6) {
+        if (href !== '#pieza-GORRA-DRAGON-GRIS' && href !== '#pieza-DRAGON-WING') {
             await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
             await expect(page.getByRole('button', { name: 'Guía de tallas' })).toBeVisible();
-        } else if (i === 6) {
+        } else if (href === '#pieza-GORRA-DRAGON-GRIS') {
             await expect(page.getByRole('radio', { name: 'M' })).toBeChecked();
         } else {
             await expect(page.getByRole('radio')).toHaveCount(11);

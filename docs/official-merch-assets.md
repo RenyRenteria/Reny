@@ -36,3 +36,9 @@ Reny replied “Yes” to the proposed bases in Slack thread `1796227481.104919`
 `config/official_merch.php` maps every design to its approved `yoycol_base_code` and shares the base's exact size list across `/store`, `/merch` and `/newlanding`. The jacket displays “Forro interior naranja” because its mockup has a different lining. The cap is labeled M, without claiming a universal fit or unverified measurements. Sizes are informational while purchasing is unavailable. Dragon Wing's existing images, price and size controls remain unchanged.
 
 Base codes identify blank products. They must not be used as `template_id`, `designCode`, `variantId` or `skuCode` for checkout or fulfillment. The approved artwork still needs to be applied to custom Yoycol templates and their real variant IDs imported through `YoycolCatalog`. Do not infer printable areas or change the approved artwork to match a blank. Shipping destinations/rates and PayPal payment verification remain outstanding in #291/#292.
+
+## Dragón sombra hoodie added December 23, 2026
+
+The black pullover uses the final front and back mockup with graphite scales down both sleeves from thread `1797880039.908109`. Source file `99c37d9b_Reny-Dragon-Sombra-hoodie-negro-mangas-con-escamas.png` has SHA-256 `166c2356860d7fe2efa79115ac71868b1d7e63f342fe85acc65afb03502346b3`. Both `hoodie-dragon-sombra` WebP exports preserve the full composition at 768 × 512 and 1536 × 1024 (cwebp quality 90, method 6).
+
+The catalog uses `HOODIE-DRAGON-SOMBRA` for this design and keeps `V3-T02` for the T-shirt. The hoodie follows the collection's USD 70 price and uses the same `3MHZDM16` blank, XS through 6XL measurements and standard shipping as the other hoodies. [Manual checkout](manual-merch-paypal.md) handles payment. Fulfillment remains manual.
