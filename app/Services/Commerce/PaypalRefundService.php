@@ -34,12 +34,12 @@ class PaypalRefundService
             $capture = $orders->first()->provider_capture_id;
             $ledger = OrderRefund::whereIn('order_id', $orders->modelKeys())->lockForUpdate()->get();
             $pending = $capture ? PaypalRefundReview::where('provider_capture_id', $capture)
-                ->whereNull('assigned_at')->lockForUpdate()->get() : collect();
+                ->whereNull('assigned_at')->orderBy('id')->lockForUpdate()->get() : collect();
 
             $result = fn (int $count, string $status = 'refunded') => [
                 'status' => $status,
                 'refunded_orders' => $count,
-                'royal_status' => $orders->first()->user?->accessState()->value,
+                'royal_status' => $orders->first()->user()->first()?->accessState()->value,
             ];
             if ($ledger->containsStrict('provider_refund_id', $refundId)) {
                 return $result(0);
@@ -49,12 +49,22 @@ class PaypalRefundService
             }
 
             $balances = $this->balances($orders, $ledger, $currency);
-            abort_unless($amount > 0 && $amount <= $balances->sum() - $pending->sum('amount_cents'), 422);
+            $available = $balances->sum() - $pending->sum('amount_cents');
+            abort_unless($amount > 0 && $amount <= $available, 422);
 
             // A capture alone cannot identify which of several tickets to cancel.
             $line = $custom ? $orders->firstWhere('provider_order_id', '===', $custom) : null;
-            if ($line) {
-                abort_if($amount > $balances->get($line->id, 0), 422);
+            abort_if($line && $amount > $balances->get($line->id, 0), 422);
+            if ($pending->isNotEmpty() && $amount === $available) {
+                // The whole capture is covered. Reserve an explicit line before
+                // allocating previous refunds so it cannot be spent twice.
+                $remaining = $balances->all();
+                if ($line) {
+                    $remaining[$line->id] -= $amount;
+                }
+                $remaining = $this->assignPending($orders, $pending, $remaining, $currency);
+                $allocation = $line ? [$line->id => $amount] : $remaining;
+            } elseif ($line) {
                 $allocation = [$line->id => $amount];
             } elseif ($amount === $balances->sum()) {
                 $allocation = $balances->all();
@@ -76,8 +86,38 @@ class PaypalRefundService
 
             $this->apply($orders, $allocation, $refundId, now());
 
-            return $result(count($allocation));
+            return $result($amount === $available ? $balances->count() : count($allocation));
         }, 3);
+    }
+
+    /**
+     * Apply unassigned amounts in receipt order, keeping each refund ID and date.
+     *
+     * @param  array<int, int>  $remaining
+     * @return array<int, int>
+     */
+    private function assignPending(Collection $orders, Collection $pending, array $remaining, string $currency): array
+    {
+        foreach ($pending as $review) {
+            abort_if($review->currency !== $currency || $review->amount_cents <= 0, 409);
+            $left = $review->amount_cents;
+            $allocation = [];
+            foreach ($remaining as $id => $balance) {
+                if ($balance > 0) {
+                    $allocation[$id] = min($left, $balance);
+                    $remaining[$id] -= $allocation[$id];
+                    $left -= $allocation[$id];
+                }
+                if ($left === 0) {
+                    break;
+                }
+            }
+            abort_if($left !== 0, 409);
+            $this->apply($orders, $allocation, $review->provider_refund_id, $review->refunded_at);
+            $review->update(['assigned_at' => now()]);
+        }
+
+        return array_filter($remaining);
     }
 
     public function assign(PaypalRefundReview $review, User $actor, array $amounts): void

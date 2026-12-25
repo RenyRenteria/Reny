@@ -2,9 +2,11 @@
 
 namespace App\Console\Commands;
 
+use App\Models\EditorialContent;
 use App\Models\Order;
 use App\Models\PaypalRefundReview;
 use App\Models\User;
+use App\Services\Commerce\TicketInventory;
 use Illuminate\Console\Command;
 
 class AuditPaypalRefunds extends Command
@@ -13,7 +15,7 @@ class AuditPaypalRefunds extends Command
 
     protected $description = 'Read-only review of refund amounts, ticket inventory and paid Royal access';
 
-    public function handle(): int
+    public function handle(TicketInventory $inventory): int
     {
         $issues = 0;
         foreach (PaypalRefundReview::whereNull('assigned_at')->lazyById() as $review) {
@@ -34,6 +36,15 @@ class AuditPaypalRefunds extends Command
             if ($order->ticket && ($full !== ($order->ticket->status === 'refunded')
                 || ($order->status === 'refunded' && in_array($order->ticket->status, ['reserved', 'confirmed', 'checked_in'], true)))) {
                 $this->warn("Pedido #{$order->id} con estado de entrada inconsistente.");
+                $issues++;
+            }
+        }
+
+        foreach (EditorialContent::where('metadata->inventory_tracking', 'orders')->whereNotNull('purchase_key')->lazyById() as $event) {
+            $used = $inventory->used($event);
+            $capacity = (int) data_get($event->metadata, 'inventory', 0);
+            if ($used > $capacity) {
+                $this->warn("Evento #{$event->id} con aforo excedido: {$used} de {$capacity} cupos comprometidos.");
                 $issues++;
             }
         }

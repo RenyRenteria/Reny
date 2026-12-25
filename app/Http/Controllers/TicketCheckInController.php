@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AccessEvent;
 use App\Services\TicketCodeService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,32 +16,25 @@ class TicketCheckInController extends Controller
             'code' => ['required', 'string', 'max:255'],
         ]);
 
-        $ticket = $tickets->checkIn($validated['code']);
+        $result = $tickets->checkIn($validated['code'], $request->session()->getId());
+        abort_unless($result, 404, 'Ticket not valid for check-in.');
 
-        abort_unless($ticket, 404, 'Ticket not valid for check-in.');
-
-        AccessEvent::query()->firstOrCreate([
-            'idempotency_key' => 'ticket-check-in:'.$ticket->id,
-        ], [
-            'event_name' => 'ticket_checked_in',
-            'schema_version' => 1,
-            'occurred_at' => $ticket->checked_in_at ?? now(),
-            'session_id' => substr(hash('sha256', 'staff-session:'.$request->session()->getId()), 0, 64),
-            'resource_type' => 'show',
-            'resource_key' => (string) $ticket->event_id,
-            'result' => 'succeeded',
-            'metadata' => [
-                'item_type' => 'show',
-                'item_id' => (string) $ticket->event_id,
-                'result' => 'succeeded',
-            ],
-        ]);
-
-        return response()->json([
-            'status' => 'checked_in',
+        $ticket = $result['ticket'];
+        $details = [
+            'status' => $result['status'],
             'ticket_id' => $ticket->id,
             'event' => $ticket->event?->title,
             'checked_in_at' => $ticket->checked_in_at?->toIso8601String(),
-        ]);
+        ];
+
+        if ($result['status'] === 'checked_in') {
+            return response()->json($details);
+        }
+        $details['message'] = match ($result['status']) {
+            'already_checked_in' => 'Esta entrada ya se usó. No permitas otro ingreso.',
+            'refund_pending' => 'Reembolso pendiente de asignación. Revisa Reportes antes de permitir el ingreso.',
+        };
+
+        return response()->json($details, 409);
     }
 }

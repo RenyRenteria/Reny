@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\AccessEvent;
 use App\Models\Order;
+use App\Models\OrderRefund;
 use App\Models\PaypalRefundReview;
 use App\Models\Ticket;
 use App\Models\User;
@@ -14,6 +16,7 @@ use App\Services\TakeoverPresaleSeeder;
 use App\Services\TicketCodeService;
 use App\Services\UserHubPurchaseSync;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -128,6 +131,109 @@ class PresaleRefundTest extends TestCase
         $this->postJson('/tickets/check-in', ['code' => $codes->displayCode($first)])->assertOk();
     }
 
+    private function scan(Ticket $ticket): TestResponse
+    {
+        return $this->postJson(route('tickets.check-in'), [
+            'code' => app(TicketCodeService::class)->displayCode($ticket),
+        ]);
+    }
+
+    public function test_refunding_an_admission_does_not_restore_stock_or_hide_a_historical_oversale(): void
+    {
+        $event = app(TakeoverPresaleSeeder::class)->seed();
+        $event->update(['metadata' => [...$event->metadata, 'inventory' => 2]]);
+        $capture = $this->purchase([TakeoverPresaleSeeder::KEY, TakeoverPresaleSeeder::KEY]);
+        [$first, $used] = Ticket::orderBy('id')->get();
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_ADMIN]))
+            ->withSession(['admin_authenticated_at' => now()->timestamp]);
+        $time = $this->scan($used)->assertOk()->json('checked_in_at');
+        $this->refund($capture, '20')->assertJsonPath('status', 'pending_assignment');
+        $this->scan($first)->assertConflict()->assertJsonPath('status', 'refund_pending');
+        $this->assertNull($first->fresh()->checked_in_at);
+        $this->get(route('admin.dashboard'))->assertOk()->assertSee('El cupo sigue ocupado');
+        $this->post(route('admin.refunds.assign', PaypalRefundReview::sole()), [
+            'amounts' => [$used->order_id => '20.00'],
+        ])->assertRedirect();
+
+        $this->assertNet(2000);
+        $this->assertSame('refunded', $used->fresh()->status);
+        $this->assertSame($time, $used->fresh()->checked_in_at->toIso8601String());
+        $this->scan($used)->assertNotFound();
+        $this->scan($first)->assertOk();
+        $this->assertSame(2, AccessEvent::where('event_name', 'ticket_checked_in')->count());
+        $inventory = app(TicketInventory::class);
+        $this->assertSame(0, $inventory->remaining($event));
+        $this->assertSame(0, DB::transaction(fn () => $inventory->remaining($event, lock: true)));
+        $this->artisan('commerce:audit-refunds')->assertSuccessful();
+
+        $event->update(['metadata' => [...$event->metadata, 'inventory' => 1]]);
+        $this->artisan('commerce:audit-refunds')
+            ->expectsOutput("Evento #{$event->id} con aforo excedido: 2 de 1 cupos comprometidos.")
+            ->assertFailed();
+    }
+
+    public function test_an_automatic_refund_releases_only_unused_places_and_does_not_block_another_capture(): void
+    {
+        $event = app(TakeoverPresaleSeeder::class)->seed();
+        $pair = $this->purchase([TakeoverPresaleSeeder::KEY, TakeoverPresaleSeeder::KEY]);
+        $single = $this->purchase([TakeoverPresaleSeeder::KEY]);
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_MODERATOR]));
+        $this->refund($pair, '20', 'A')->assertJsonPath('status', 'pending_assignment');
+        $this->scan(Ticket::oldest('id')->first())->assertConflict()->assertJsonPath('status', 'refund_pending');
+        $used = Ticket::latest('id')->first();
+        $this->scan($used)->assertOk();
+        $this->refund($single, '20', 'B')->assertJsonPath('refunded_orders', 1);
+        $this->assertNotNull($used->fresh()->checked_in_at);
+        $this->assertSame(397, app(TicketInventory::class)->remaining($event));
+        $this->refund($pair, '20', 'C')->assertJsonPath('refunded_orders', 2);
+        $this->assertSame(399, app(TicketInventory::class)->remaining($event));
+        $this->assertNet(0);
+    }
+
+    public function test_two_pending_refunds_covering_the_capture_close_both_lines_once(): void
+    {
+        $event = app(TakeoverPresaleSeeder::class)->seed();
+        $capture = $this->purchase([TakeoverPresaleSeeder::KEY, TakeoverPresaleSeeder::KEY]);
+        $this->refund($capture, '20', 'A')->assertJsonPath('status', 'pending_assignment');
+        $review = PaypalRefundReview::sole();
+        $this->travel(1)->minute();
+        $this->refund($capture, '20', 'B')->assertOk()->assertJsonPath('refunded_orders', 2)
+            ->assertJsonPath('royal_status', 'refunded');
+        foreach (['A', 'B'] as $id) {
+            $this->refund($capture, '20', $id)->assertOk()->assertJsonPath('refunded_orders', 0);
+            $this->assertSame(2000, OrderRefund::where('provider_refund_id', $id)->sole()->amount_cents);
+        }
+        $this->assertTrue($review->refunded_at->eq(OrderRefund::where('provider_refund_id', 'A')->sole()->refunded_at));
+        $this->assertNotNull($review->fresh()->assigned_at);
+        $this->assertNull($review->fresh()->assigned_by);
+        $this->assertSame(400, app(TicketInventory::class)->remaining($event));
+        $this->assertNet(0);
+        $this->assertFalse($this->fan->fresh()->hasRoyalAccess());
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_ADMIN]))
+            ->withSession(['admin_authenticated_at' => now()->timestamp]);
+        foreach (Ticket::all() as $ticket) {
+            $this->scan($ticket)->assertNotFound();
+        }
+        $this->post(route('admin.refunds.assign', $review), ['amounts' => [1 => '20']])->assertConflict();
+        $this->artisan('commerce:audit-refunds')->assertSuccessful();
+    }
+
+    public function test_total_refund_respects_the_explicit_line_and_splits_earlier_refunds_by_balance(): void
+    {
+        app(TakeoverPresaleSeeder::class)->seed();
+        $capture = $this->purchase([TakeoverPresaleSeeder::KEY, TakeoverPresaleSeeder::KEY]);
+        $line = Order::oldest('id')->first();
+        $this->refund($capture, '2.50', 'A', $line->provider_order_id)->assertOk();
+        $this->refund($capture, '4.50', 'B')->assertJsonPath('status', 'pending_assignment');
+        $this->refund($capture, '23', 'C')->assertJsonPath('status', 'pending_assignment');
+        $this->refund($capture, '10', 'D', $line->provider_order_id)->assertJsonPath('refunded_orders', 2);
+        $this->assertSame(1000, $line->refunds()->where('provider_refund_id', 'D')->sole()->amount_cents);
+        $this->assertSame([300, 2000], OrderRefund::where('provider_refund_id', 'C')->orderBy('order_id')->pluck('amount_cents')->all());
+        $this->assertSame(0, PaypalRefundReview::whereNull('assigned_at')->count());
+        $this->assertSame(2, Ticket::where('status', 'refunded')->count());
+        $this->assertNet(0);
+    }
+
     public function test_mixed_capture_preserves_digital_purchase_and_audit_only_reports_inconsistencies(): void
     {
         app(TakeoverPresaleSeeder::class)->seed();
@@ -140,6 +246,8 @@ class PresaleRefundTest extends TestCase
 
         $ticket->refresh()->update(['status' => 'confirmed']);
         $this->fan->update(['royal_status' => 'refunded']);
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_ADMIN]));
+        $this->scan($ticket)->assertNotFound();
         $this->artisan('commerce:audit-refunds')->expectsOutput('Diferencias o pendientes encontrados: 2.')->assertFailed();
         $this->assertSame('confirmed', $ticket->fresh()->status);
         $this->assertFalse($this->fan->fresh()->hasRoyalAccess());
