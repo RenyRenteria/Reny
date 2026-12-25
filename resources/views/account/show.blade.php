@@ -167,19 +167,25 @@
 
                         <dl class="account-billing-grid">
                             <div>
-                                <dt>Next payment date</dt>
-                                <dd>{{ $billingSummary['next_payment_date'] ?? 'Not scheduled' }}</dd>
+                                <dt>Royal Pass access until</dt>
+                                <dd>{{ $billingSummary['access_until'] ?? 'No active pass' }}</dd>
                             </div>
-                            <div>
-                                <dt>Next charge</dt>
-                                <dd>{{ $billingSummary['amount'] }}</dd>
-                            </div>
+                            @if ($billingSummary['next_payment_date'])
+                                <div>
+                                    <dt>Next payment date</dt>
+                                    <dd>{{ $billingSummary['next_payment_date'] }}</dd>
+                                </div>
+                                <div>
+                                    <dt>Next charge</dt>
+                                    <dd>{{ $billingSummary['amount'] }}</dd>
+                                </div>
+                            @endif
                         </dl>
 
                         @if ($billingSummary['action'] === 'pause')
                             <button class="account-ghost-button" type="button" data-account-modal-open="pauseSubscriptionModal">Pause subscription</button>
                         @elseif ($billingSummary['action'] === 'reactivate')
-                            <a class="account-ghost-button" href="{{ $billingSummary['reactivate_url'] }}">Reactivate subscription</a>
+                            <a class="account-ghost-button" href="{{ $billingSummary['paypal_manage_url'] }}">Reactivate subscription</a>
                         @endif
                     </section>
 
@@ -214,7 +220,9 @@
                             @endif
 
                             <div class="account-settings-actions">
-                                <button class="account-ghost-button" type="button" data-account-modal-open="paymentMethodModal">Change payment method</button>
+                                @if ($billingSummary['subscription_id'])
+                                    <button class="account-ghost-button" type="button" data-account-modal-open="paymentMethodModal">Change payment method</button>
+                                @endif
                                 <button class="store-button account-save-button" type="submit" data-account-dirty-submit @if (! $errors->has('locale') && ! $errors->has('preferred_currency')) hidden @endif>Save Preferences</button>
                             </div>
                         </form>
@@ -229,33 +237,37 @@
             <x-public-footer />
         </div>
 
-        <section class="account-modal-layer" id="pauseSubscriptionModal" hidden inert>
-            <div class="account-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="pauseSubscriptionTitle">
-                <div class="store-dialog-head">
-                    <h2 id="pauseSubscriptionTitle">Pause subscription</h2>
-                    <button class="store-icon-button" type="button" data-account-modal-close="pauseSubscriptionModal" aria-label="Close pause subscription modal">Close</button>
+        @if ($billingSummary['action'] === 'pause')
+            <section class="account-modal-layer" id="pauseSubscriptionModal" hidden inert>
+                <div class="account-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="pauseSubscriptionTitle">
+                    <div class="store-dialog-head">
+                        <h2 id="pauseSubscriptionTitle">Pause subscription</h2>
+                        <button class="store-icon-button" type="button" data-account-modal-close="pauseSubscriptionModal" aria-label="Close pause subscription modal">Close</button>
+                    </div>
+                    <div class="account-modal-body">
+                        <p>Your Royal Pass access stays active until the current paid period ends. PayPal will pause future renewals.</p>
+                        <form method="POST" action="{{ route('account.subscription.pause') }}">
+                            @csrf
+                            <button class="store-button" type="submit">Confirm Pause</button>
+                        </form>
+                    </div>
                 </div>
-                <div class="account-modal-body">
-                    <p>Your Royal Pass access stays active until the current paid period ends. Future PayPal renewals will be paused when a PayPal subscription ID is connected.</p>
-                    <form method="POST" action="{{ route('account.subscription.pause') }}">
-                        @csrf
-                        <button class="store-button" type="submit">Confirm Pause</button>
-                    </form>
-                </div>
-            </div>
-        </section>
+            </section>
 
-        <section class="account-modal-layer" id="paymentMethodModal" hidden inert>
-            <div class="account-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="paymentMethodTitle">
-                <div class="store-dialog-head">
-                    <h2 id="paymentMethodTitle">Payment method</h2>
-                    <button class="store-icon-button" type="button" data-account-modal-close="paymentMethodModal" aria-label="Close payment method modal">Close</button>
+        @endif
+        @if ($billingSummary['subscription_id'])
+            <section class="account-modal-layer" id="paymentMethodModal" hidden inert>
+                <div class="account-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="paymentMethodTitle">
+                    <div class="store-dialog-head">
+                        <h2 id="paymentMethodTitle">Payment method</h2>
+                        <button class="store-icon-button" type="button" data-account-modal-close="paymentMethodModal" aria-label="Close payment method modal">Close</button>
+                    </div>
+                    <div class="account-modal-body">
+                        <p>PayPal manages payment methods for subscriptions from Automatic Payments. Use PayPal to update the funding source tied to this subscription.</p>
+                        <a class="store-button" href="{{ $billingSummary['paypal_manage_url'] }}" target="_blank" rel="noreferrer">Open PayPal</a>
+                    </div>
                 </div>
-                <div class="account-modal-body">
-                    <p>PayPal manages payment methods for subscriptions from Automatic Payments. Use PayPal to update the funding source tied to this subscription.</p>
-                    <a class="store-button" href="{{ $billingSummary['paypal_manage_url'] }}" target="_blank" rel="noreferrer">Open PayPal</a>
-                </div>
-            </div>
-        </section>
+            </section>
+        @endif
     </body>
 </html>

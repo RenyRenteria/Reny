@@ -65,13 +65,7 @@ class AccountController extends Controller
             fn (): Collection => $this->registeredEventCards($user, $storefrontPayload, $products),
             collect(),
         );
-        $billingSummary = $billingProfileAvailable
-            ? $this->accountData(
-                'billing_summary',
-                fn (): array => $this->billingSummary($user, $products),
-                $this->fallbackBillingSummary($user, true),
-            )
-            : $this->fallbackBillingSummary($user, false);
+        $billingSummary = $this->billingSummary($user, $billingProfileAvailable);
 
         return view('account.show', [
             'availableEvents' => $this->accountData(
@@ -184,13 +178,11 @@ class AccountController extends Controller
         $user = $request->user()->load('billingProfile');
         $profile = $user->billingProfile;
 
-        if (! $profile || ! in_array($profile->status, ['active', 'past_due'], true)) {
+        if (! $profile?->canPause()) {
             return back()->with('account_billing_status', 'No active subscription to pause.');
         }
 
-        if (filled($profile->provider_subscription_id)) {
-            $payPal->suspendSubscription($profile->provider_subscription_id, 'Paused from Reny Renteria account settings.');
-        }
+        $payPal->suspendSubscription($profile->provider_subscription_id, 'Paused from Reny Renteria account settings.');
 
         $profile->forceFill([
             'status' => 'paused',
@@ -315,59 +307,40 @@ class AccountController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function billingSummary(User $user, ProductCatalog $products): array
+    private function billingSummary(User $user, bool $available): array
     {
-        $profile = $this->hasTable('billing_profiles') ? $user->billingProfile : null;
-        $royalPass = $products->find('royal', $user) ?? [];
-        $latestRoyalOrder = $this->hasTable('orders')
-            ? $user->orders()
-                ->where('status', 'completed')
-                ->where('product_key', 'royal')
-                ->latest()
-                ->first()
-            : null;
+        $profile = $available ? $user->billingProfile : null;
+        $subscription = $profile?->hasPaypalSubscription() ?? false;
+        $action = $profile?->canPause() ? 'pause' : null;
+        if ($subscription && in_array($profile->status, ['paused', 'suspended'], true)) {
+            $action = 'reactivate';
+        }
 
-        $amountCents = (int) ($latestRoyalOrder?->amount_cents ?? $royalPass['amount_cents'] ?? 399);
-        $currency = strtoupper((string) ($latestRoyalOrder?->currency ?? $royalPass['currency'] ?? 'USD'));
-        $active = $profile && in_array($profile->status, ['active', 'past_due'], true);
+        // Both fields must come from the same provider schedule. A paid period
+        // end, a ticket price or a catalog price is never a scheduled payment.
+        $next = data_get($profile?->metadata, 'next_payment');
+        $date = null;
+        $amount = null;
+        $zone = $this->accountTimezone($user);
+        if ($subscription && $profile->status === 'active'
+            && is_string($next['at'] ?? null) && is_int($next['amount_cents'] ?? null)
+            && $next['amount_cents'] > 0 && is_string($next['currency'] ?? null)
+            && preg_match('/^[A-Z]{3}$/D', $next['currency'])
+            && Carbon::hasFormat($next['at'], DATE_ATOM)) {
+            $scheduled = rescue(fn () => Carbon::createFromFormat(DATE_ATOM, $next['at']), null, false);
+            if ($scheduled && $scheduled->isFuture() && $scheduled->format(DATE_ATOM) === $next['at']) {
+                $date = $scheduled->timezone($zone)->format('F d, Y');
+                $amount = $this->moneyLabel($next['amount_cents'], $next['currency']);
+            }
+        }
 
         return [
-            'active' => $active,
-            'action' => $active ? 'pause' : 'reactivate',
-            'amount' => $this->moneyLabel($amountCents, $currency),
-            'method' => $profile?->payment_method_summary ?: 'PayPal',
-            'next_payment_date' => $active
-                ? $profile->current_period_ends_at?->timezone($this->accountTimezone($user))->format('F d, Y')
-                : null,
+            'action' => $action,
+            'amount' => $amount,
+            'next_payment_date' => $date,
+            'access_until' => $user->hasRoyalAccess() ? $user->royal_ends_at->copy()->timezone($zone)->format('F d, Y') : null,
             'paypal_manage_url' => config('user_hub.paypal_manage_url'),
-            'reactivate_url' => route('store.checkout', ['product' => 'royal']),
-            'status' => $profile?->status ? str($profile->status)->replace('_', ' ')->headline()->toString() : 'Inactive',
-            'subscription_id' => $profile?->provider_subscription_id,
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function fallbackBillingSummary(User $user, bool $billingProfileAvailable): array
-    {
-        $profile = $billingProfileAvailable ? $user->billingProfile : null;
-        $amountCents = (int) config('reny_catalog.products.royal.amount_cents', 399);
-        $currency = strtoupper((string) config('reny_catalog.products.royal.currency', 'USD'));
-        $active = $profile && in_array($profile->status, ['active', 'past_due'], true);
-
-        return [
-            'active' => $active,
-            'action' => ! $billingProfileAvailable ? null : ($active ? 'pause' : 'reactivate'),
-            'amount' => $this->moneyLabel($amountCents, $currency),
-            'method' => $profile?->payment_method_summary ?: 'PayPal',
-            'next_payment_date' => $active
-                ? $profile->current_period_ends_at?->timezone($this->accountTimezone($user))->format('F d, Y')
-                : null,
-            'paypal_manage_url' => config('user_hub.paypal_manage_url'),
-            'reactivate_url' => route('store.checkout', ['product' => 'royal']),
-            'status' => $profile?->status ? str($profile->status)->replace('_', ' ')->headline()->toString() : 'Unavailable',
-            'subscription_id' => $profile?->provider_subscription_id,
+            'subscription_id' => $subscription ? $profile->provider_subscription_id : null,
         ];
     }
 
