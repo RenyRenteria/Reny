@@ -7,6 +7,7 @@ use App\Models\AccessEvent;
 use App\Models\FanEvent;
 use App\Models\Order;
 use App\Models\OrderRefund;
+use App\Models\PaypalRefundReview;
 use App\Models\Rsvp;
 use App\Models\Ticket;
 use App\Models\User;
@@ -400,7 +401,11 @@ final class DashboardReportService
             $order = $refund->order;
 
             if (! $order) {
-                return;
+                $order = new Order([
+                    'product_key' => 'unassigned-refunds',
+                    'currency' => $refund->currency,
+                    'metadata' => ['product' => ['title' => 'Reembolsos por asignar', 'type' => 'refund']],
+                ]);
             }
 
             $key = $order->product_key.'|'.$order->currency;
@@ -601,10 +606,18 @@ final class DashboardReportService
     {
         $key = $start->getTimestamp().':'.$end->getTimestamp();
 
+        // One statement gives a consistent snapshot while staff transfer a pending refund.
+        $pending = PaypalRefundReview::selectRaw('NULL as order_id, currency, amount_cents, refunded_at')
+            ->whereNull('assigned_at')
+            ->where('refunded_at', '>=', $start)
+            ->where('refunded_at', '<', $end);
+
         return $this->refundCache[$key] ??= OrderRefund::query()
+            ->select('order_id', 'currency', 'amount_cents', 'refunded_at')
             ->with('order')
             ->where('refunded_at', '>=', $start)
             ->where('refunded_at', '<', $end)
+            ->unionAll($pending->toBase())
             ->get();
     }
 

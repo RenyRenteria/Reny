@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin\AdminLoginController;
+use App\Http\Controllers\Admin\AssignPaypalRefundController;
 use App\Http\Controllers\Admin\CommunityMemberController as AdminCommunityMemberController;
 use App\Http\Controllers\Admin\CommunityPostController as AdminCommunityPostController;
 use App\Http\Controllers\Admin\CommunityRsvpController as AdminCommunityRsvpController;
@@ -129,6 +130,8 @@ Route::prefix(config('admin.path', 'admin'))->name('admin.')->group(function () 
 
     Route::middleware(['admin.access', 'admin.session'])->group(function () {
         Route::get('/', DashboardController::class)->name('dashboard');
+        Route::post('/refunds/{review}/assign', AssignPaypalRefundController::class)
+            ->middleware(['admin.cms', 'admin.publish'])->name('refunds.assign');
         Route::get('/reports/export', DashboardExportController::class)->name('reports.export');
         Route::get('/merch/orders', [ManualMerchController::class, 'orders'])
             ->middleware(['admin.cms', 'admin.publish'])->name('manual-merch.orders');

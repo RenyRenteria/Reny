@@ -114,7 +114,7 @@ class TicketCodeService
         }
 
         return Ticket::query()
-            ->with('event')
+            ->with('event')->lockForUpdate()
             ->where('ticket_code_hash', $this->hash($code))
             ->first();
     }
@@ -126,7 +126,7 @@ class TicketCodeService
         }
 
         $ticket = Ticket::query()
-            ->with('event')
+            ->with('event')->lockForUpdate()
             ->find((int) $matches[1]);
 
         if (! $ticket || ! hash_equals($this->signature($ticket), $matches[2])) {
