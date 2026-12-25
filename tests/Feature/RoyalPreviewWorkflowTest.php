@@ -32,7 +32,9 @@ class RoyalPreviewWorkflowTest extends TestCase
         [$long, $short] = $this->publish();
         $this->assertDatabaseCount('jobs', 2);
         $this->get('/royals')->assertOk()->assertSee('Prueba Royal')
-            ->assertDontSee('data-royal-video-open')->assertDontSee('Adelanto ·');
+            ->assertSee('En preparación')->assertDontSee('data-royal-video-open')->assertDontSee('Adelanto ·');
+        $this->head($long->publicUrl())->assertStatus(503);
+        $this->head($short->publicUrl())->assertStatus(503);
         $this->getJson('/api/public-content/community')->assertOk()->assertJsonCount(0, 'posts.0.media_items');
 
         $this->runJob();
@@ -40,7 +42,7 @@ class RoyalPreviewWorkflowTest extends TestCase
             ->assertSee('Adelanto · 0:15')->assertDontSee($short->publicUrl(), false);
         $this->runJob();
         $this->get('/royals')->assertOk()->assertSee($short->publicUrl(), false)
-            ->assertSee('Adelanto · 0:06')->assertSee('adelanto de 6 segundos');
+            ->assertDontSee('En preparación')->assertSee('Adelanto · 0:06')->assertSee('adelanto de 6 segundos');
         $this->assertDatabaseCount('jobs', 0);
         $this->assertClip($long, 15);
         $this->assertClip($short, 6);
@@ -93,7 +95,7 @@ class RoyalPreviewWorkflowTest extends TestCase
         $longPath = $service->previewPath($long);
         $shortPath = $service->previewPath($short);
         unlink($longPath);
-        file_put_contents($shortPath, substr(file_get_contents($shortPath), 0, 256));
+        file_put_contents($shortPath, 'QA');
         $this->get('/royals')->assertOk()->assertDontSee('data-royal-video-open');
         $this->head($short->publicUrl())->assertStatus(503);
 
@@ -103,6 +105,17 @@ class RoyalPreviewWorkflowTest extends TestCase
         $this->assertClip($short, 6);
         config()->set('media.ffprobe_binary', '/nonexistent/ffprobe');
         $this->artisan('royal:prepare-previews')->expectsOutput('Prepared: 0; failed: 0.')->assertSuccessful();
+    }
+
+    public function test_missing_source_fails_the_audit_with_its_id_and_repairs_the_other_clip(): void
+    {
+        [$long, $short] = $this->publish();
+        Storage::disk($long->disk)->delete($long->path);
+        $this->artisan('royal:prepare-previews')
+            ->expectsOutput("Royal video {$long->id} failed validation or preparation.")
+            ->expectsOutput('Prepared: 1; failed: 1.')
+            ->assertFailed();
+        $this->assertClip($short, 6);
     }
 
     public function test_cached_post_rechecks_readiness_and_rejects_same_size_damage(): void

@@ -536,6 +536,7 @@ class CommunityInteractionService
                     'image_url' => $imageUrl,
                     'image_alt' => $this->stringValue($post['image_alt'] ?? null) ?? $title,
                     'media_items' => $mediaItems,
+                    'previews_pending' => (bool) ($post['previews_pending'] ?? false),
                     'comments_enabled' => (bool) ($post['comments_enabled'] ?? true),
                     'base_likes' => is_numeric($post['base_likes'] ?? null) ? (int) $post['base_likes'] : 0,
                     'base_replies' => is_numeric($post['base_replies'] ?? null) ? (int) $post['base_replies'] : 0,

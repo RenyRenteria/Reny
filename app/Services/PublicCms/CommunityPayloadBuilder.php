@@ -81,6 +81,7 @@ class CommunityPayloadBuilder
                 if (isset($item['royal_video_id']) || str_starts_with($item['url'], url('/royals/videos/'))) {
                     $seconds = $ready->get($item['url']);
                     if (! $seconds) {
+                        $payload['posts'][$index]['previews_pending'] = true;
                         $payload['posts'][$index]['image_url'] ??= $item['poster_url'] ?? null;
 
                         continue;

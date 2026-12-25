@@ -92,6 +92,9 @@
                                 @if ($videos->isEmpty() && ! empty($post['image_url']))
                                     <img class="royal-post-cover" src="{{ $post['image_url'] }}" alt="{{ $post['image_alt'] }}" loading="lazy">
                                 @endif
+                                @if (! empty($post['previews_pending']))
+                                    <p class="royal-preview-pending" role="status">En preparación</p>
+                                @endif
                                 <header class="community-post-head">
                                     <div class="community-reny-avatar" aria-hidden="true"><span>R</span>@if ($post['avatar_url'] ?? null)<img src="{{ $post['avatar_url'] }}" alt="" data-community-post-avatar>@endif</div>
                                     <div><strong>Reny <span aria-label="Cuenta verificada">✓</span></strong><small>{{ $post['time'] }}</small></div>
