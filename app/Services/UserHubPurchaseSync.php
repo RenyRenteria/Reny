@@ -27,21 +27,26 @@ class UserHubPurchaseSync
         $user->refresh();
         $product = $this->product($order, $user);
 
-        BillingProfile::updateOrCreate([
-            'user_id' => $user->id,
-        ], [
-            'provider' => 'paypal',
-            'provider_customer_id' => $capture['payer_id'] ?? null,
-            'provider_subscription_id' => $capture['subscription_id'] ?? null,
-            'status' => $user->hasRoyalAccess() ? 'active' : 'inactive',
-            'payment_method_summary' => 'PayPal',
-            'current_period_ends_at' => $user->royal_ends_at,
-            'last_synced_at' => now(),
-            'metadata' => [
-                'last_provider_order_id' => $order->provider_order_id,
-                'last_capture_id' => $capture['capture_id'] ?? null,
-            ],
-        ]);
+        $profile = BillingProfile::where('user_id', $user->id)->lockForUpdate()->first()
+            ?? new BillingProfile(['user_id' => $user->id]);
+        $subscriptionId = $capture['subscription_id'] ?? null;
+        // A one-time capture only extends access. It has no mandate to replace a subscription.
+        if (blank($profile->provider_subscription_id) || filled($subscriptionId)) {
+            $profile->fill([
+                'provider' => 'paypal',
+                'provider_customer_id' => $capture['payer_id'] ?? null,
+                'provider_subscription_id' => $subscriptionId,
+                'status' => $user->hasRoyalAccess() ? 'active' : 'inactive',
+                'payment_method_summary' => 'PayPal',
+                'current_period_ends_at' => $user->royal_ends_at,
+                'last_synced_at' => now(),
+                'metadata' => [
+                    'last_provider_order_id' => $order->provider_order_id,
+                    'last_capture_id' => $capture['capture_id'] ?? null,
+                    'next_payment' => filled($subscriptionId) ? ($capture['next_payment'] ?? null) : null,
+                ],
+            ])->save();
+        }
 
         if (($product['unlock_type'] ?? null) !== null) {
             $sourceType = (string) ($product['source_type'] ?? 'order');

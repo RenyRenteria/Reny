@@ -75,6 +75,7 @@ class AccountDashboardTest extends TestCase
             'status' => 'active',
             'payment_method_summary' => 'PayPal',
             'current_period_ends_at' => $renewalDate,
+            'metadata' => ['next_payment' => ['at' => $renewalDate->toAtomString(), 'amount_cents' => 399, 'currency' => 'USD']],
             'last_synced_at' => now(),
         ]);
         Ticket::create([
@@ -148,7 +149,7 @@ class AccountDashboardTest extends TestCase
             ->assertDontSee('Account state');
     }
 
-    public function test_account_dashboard_shows_discovery_events_and_reactivate_for_open_user(): void
+    public function test_account_dashboard_shows_discovery_events_without_reactivation_for_open_user(): void
     {
         $user = User::factory()->create([
             'name' => 'New Fan',
@@ -167,7 +168,7 @@ class AccountDashboardTest extends TestCase
             ->assertSee('Buy Now')
             ->assertSee('0 pts')
             ->assertSee('No purchases yet')
-            ->assertSee('Reactivate subscription');
+            ->assertDontSee('Reactivate subscription');
     }
 
     public function test_account_dashboard_renders_when_optional_hub_tables_are_unavailable(): void
@@ -207,7 +208,7 @@ class AccountDashboardTest extends TestCase
             ->assertSee('Reny Renteria en Concierto')
             ->assertSee('0 pts')
             ->assertSee('No purchases yet')
-            ->assertSee('Reactivate subscription');
+            ->assertDontSee('Reactivate subscription');
     }
 
     public function test_account_dashboard_renders_with_invalid_user_timezone(): void
@@ -242,7 +243,7 @@ class AccountDashboardTest extends TestCase
             ->get('/account')
             ->assertOk()
             ->assertSee('Timezone Edge Fan')
-            ->assertSee('Pause subscription')
+            ->assertDontSee('Pause subscription')
             ->assertSee('Royal Pass');
     }
 
@@ -284,8 +285,8 @@ class AccountDashboardTest extends TestCase
             ->assertSee('No new events')
             ->assertSee('0 pts')
             ->assertSee('No purchases yet')
-            ->assertSee('$3.99')
-            ->assertSee('Reactivate subscription');
+            ->assertDontSee('$3.99')
+            ->assertDontSee('Reactivate subscription');
     }
 
     public function test_account_dashboard_preserves_active_subscription_when_catalog_fails(): void
@@ -303,6 +304,7 @@ class AccountDashboardTest extends TestCase
             'status' => 'active',
             'payment_method_summary' => 'PayPal',
             'current_period_ends_at' => $renewalDate,
+            'metadata' => ['next_payment' => ['at' => $renewalDate->toAtomString(), 'amount_cents' => 399, 'currency' => 'USD']],
             'last_synced_at' => now(),
         ]);
 
@@ -446,7 +448,7 @@ class AccountDashboardTest extends TestCase
         }
     }
 
-    public function test_user_can_pause_local_subscription_state_without_paypal_subscription_id(): void
+    public function test_user_cannot_pause_without_paypal_subscription_id(): void
     {
         $user = User::factory()->royal()->create();
         BillingProfile::create([
@@ -463,8 +465,8 @@ class AccountDashboardTest extends TestCase
             ->assertRedirect();
 
         $profile = $user->billingProfile()->firstOrFail();
-        $this->assertSame('paused', $profile->status);
-        $this->assertSame('account_hub', $profile->metadata['pause_source']);
+        $this->assertSame('active', $profile->status);
+        $this->assertNull($profile->metadata);
         $this->assertSame('royal_active', $user->fresh()->royal_status);
     }
 }
