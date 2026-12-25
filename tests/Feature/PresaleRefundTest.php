@@ -138,7 +138,7 @@ class PresaleRefundTest extends TestCase
         $this->assertTrue($this->fan->fresh()->hasRoyalAccess());
         $this->artisan('commerce:audit-refunds')->assertSuccessful();
 
-        $ticket->update(['status' => 'confirmed']);
+        $ticket->refresh()->update(['status' => 'confirmed']);
         $this->fan->update(['royal_status' => 'refunded']);
         $this->artisan('commerce:audit-refunds')->expectsOutput('Diferencias o pendientes encontrados: 2.')->assertFailed();
         $this->assertSame('confirmed', $ticket->fresh()->status);
