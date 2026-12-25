@@ -74,11 +74,15 @@ Community videos are limited to 1 GB each by the browser and Laravel. The versio
 After the first deploy, configure a queue worker in Forge:
 
 ```bash
-php artisan queue:work database --sleep=3 --tries=3 --timeout=75 --max-time=3600
+php artisan queue:work database --sleep=3 --tries=3 --timeout=84 --max-time=3600
 ```
 
-Run the Laravel scheduler every minute. Keep `DB_QUEUE_RETRY_AFTER` above 75
-seconds. The worker, scheduler and web app must share private storage and cache.
+Run the Laravel scheduler every minute. Use the same `DB_QUEUE` for the worker
+and web app. Keep `DB_QUEUE_RETRY_AFTER` at 90 seconds or more to cover the
+84-second preview job and the 86-second lock. Share the cache and the private
+storage directory across the web app, workers, scheduler and successive releases.
+Verify that FFmpeg and ffprobe are available to all three processes. Configure
+`VIDEO_THUMBNAIL_FFMPEG_BINARY` and `FFPROBE_BINARY` if they are outside PATH.
 
 ## Google Analytics
 
@@ -111,7 +115,8 @@ npm run build
 ## Royal Pass video library
 
 `/royals` lists video thumbnails and opens a focused player. Guests, free accounts,
-expired passes and failed/refunded payments receive a separate 15-second MP4.
+expired passes and failed/refunded payments receive a separate MP4, limited to
+the first 15 seconds or the length of a shorter upload.
 Active Royal members and staff receive the original through the same authenticated
 media route. Every media request checks access and publication state, including
 byte-range requests; responses use `private, no-store`.
@@ -122,10 +127,24 @@ media together before deployment. The public and private disks must differ and b
 local app-server disks. Keep private storage outside the web root. The migration
 can resume after an interrupted move when the private copy matches its checksum.
 It intentionally does not make originals public on rollback. New uploads and
-replacement uploads stay private. Uploads queue FFmpeg after commit. Run
-`php artisan royal:prepare-previews` before switching traffic and check that
-the failure count is zero. The scheduler repeats this check every five minutes.
-If a prepared file is missing, the player gets a temporary 503 and checks
+replacement uploads stay private. Uploads, replacements and links queue preview
+preparation after commit. The guest gallery and public API check the current
+version after reading the CMS payload. Only verified clips appear on the next
+page load. Members keep access to the original during preparation.
+
+Before switching traffic, run `php artisan royal:prepare-previews` and require
+a zero exit status. This scans all Royal uploads, including drafts and detached
+assets. It checks the duration and decodes existing clips before adopting them,
+repairs missing or damaged clips and stores a validation record beside each MP4
+in private `royal-previews/`. Keep both files together. A repeat run should show
+zero prepared and zero failed. On failure, check the reported video IDs in the
+application log, correct the source or environment and rerun the command.
+Restart the workers after deployment, check `php artisan queue:failed` and
+confirm that the five-minute repair task appears in `php artisan schedule:list`
+and runs from the Forge scheduler. Verify a new upload with the worker running
+before opening playback.
+
+If a file disappears after the gallery loads, the player gets a temporary 503 and checks
 readiness with HEAD. After the response, Laravel starts the same preparation
 job in a separate PHP process, at most once per source per 90 seconds. This
 requires PHP CLI and FFmpeg on the web host. A failed preparation never

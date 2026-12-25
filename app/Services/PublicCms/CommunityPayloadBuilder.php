@@ -7,7 +7,9 @@ use App\Enums\MediaAssetType;
 use App\Models\EditorialContent;
 use App\Models\MediaAsset;
 use App\Models\User;
+use App\Services\Media\RoyalVideoService;
 use App\Support\CommunityPostContent;
+use App\Support\EntitlementMatrix;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Arr;
 
@@ -16,6 +18,7 @@ class CommunityPayloadBuilder
     public function __construct(
         private readonly ContentQuery $contentQuery,
         private readonly PayloadMediaResolver $media,
+        private readonly RoyalVideoService $videos,
     ) {}
 
     /**
@@ -53,6 +56,46 @@ class CommunityPayloadBuilder
         ];
     }
 
+    public function forPlayback(array $payload, ?User $user): array
+    {
+        if (EntitlementMatrix::canUseRoyalFeature($user) || empty($payload['posts'])) {
+            return $payload;
+        }
+
+        $ids = collect($payload['posts'])->pluck('media_items')->collapse()->pluck('royal_video_id')->filter()->unique();
+        $ready = $ids->isEmpty() ? collect() : rescue(fn () => MediaAsset::whereKey($ids->all())
+            ->where('type', MediaAssetType::Video->value)
+            ->where('metadata->royal_video', true)
+            ->whereHas('editorialContents', fn ($query) => $query
+                ->where('type', ContentType::Post->value)
+                ->where('content_media_assets.role', 'attachment')
+                ->visibleFor($user))
+            ->get(), collect())
+            ->mapWithKeys(fn (MediaAsset $video): array => [$video->publicUrl() => rescue(fn () => $this->videos->previewSeconds($video))]);
+
+        foreach ($payload['posts'] as $index => $post) {
+            $items = [];
+            foreach ($post['media_items'] ?? [] as $item) {
+                unset($item['preview_seconds']);
+                // Older cache entries have the playback URL but no asset ID.
+                if (isset($item['royal_video_id']) || str_starts_with($item['url'], url('/royals/videos/'))) {
+                    $seconds = $ready->get($item['url']);
+                    if (! $seconds) {
+                        $payload['posts'][$index]['previews_pending'] = true;
+                        $payload['posts'][$index]['image_url'] ??= $item['poster_url'] ?? null;
+
+                        continue;
+                    }
+                    $item['preview_seconds'] = $seconds;
+                }
+                $items[] = $item;
+            }
+            $payload['posts'][$index]['media_items'] = $items;
+        }
+
+        return $payload;
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -85,7 +128,7 @@ class CommunityPayloadBuilder
     }
 
     /**
-     * @return array<int, array{type:string,url:string,label:string,embed_url?:string,poster_url?:string}>
+     * @return array<int, array{type:string,url:string,label:string,embed_url?:string,poster_url?:string,royal_video_id?:int}>
      */
     public function postMediaItems(EditorialContent $content): array
     {
@@ -125,7 +168,7 @@ class CommunityPayloadBuilder
     }
 
     /**
-     * @return array<int, array{type:string,url:string,poster_url?:string,label:string}>
+     * @return array<int, array{type:string,url:string,poster_url?:string,label:string,royal_video_id?:int}>
      */
     private function uploadedMediaItems(EditorialContent $content): array
     {
@@ -164,6 +207,7 @@ class CommunityPayloadBuilder
                 return [
                     'type' => $type,
                     'url' => $url,
+                    ...($type === 'video' && data_get($asset->metadata, 'royal_video') ? ['royal_video_id' => $asset->id] : []),
                     ...($posterUrl ? ['poster_url' => $posterUrl] : []),
                     'label' => $asset->original_filename,
                 ];

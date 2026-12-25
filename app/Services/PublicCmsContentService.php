@@ -124,10 +124,13 @@ class PublicCmsContentService
      */
     public function community(?User $user): array
     {
-        return $this->page('community', $user, fn (): array => [
+        $payload = $this->page('community', $user, fn (): array => [
             ...$this->communityPayloads->build($user),
             'page' => $this->pageSettings->publicPayload('community'),
         ]);
+
+        // Readiness changes independently of CMS edits, including on cache fallback.
+        return $this->communityPayloads->forPlayback($payload, $user);
     }
 
     /**
