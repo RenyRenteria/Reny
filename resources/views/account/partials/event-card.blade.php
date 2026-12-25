@@ -7,7 +7,11 @@
         decoding="async"
     >
     <div class="account-event-copy">
-        <span class="account-event-badge {{ $eventCard['badge_class'] }}">{{ $eventCard['badge'] }}</span>
+        <span class="account-event-badge {{ $eventCard['badge_class'] }}">{{ $eventCard['badge'] }}
+            @isset($eventCard['ticket_count'])
+                · {{ $eventCard['ticket_count'] }} {{ $eventCard['ticket_count'] === 1 ? 'entrada' : 'entradas' }}
+            @endisset
+        </span>
         <h3>{{ $eventCard['title'] }}</h3>
         <p>{{ $eventCard['meta'] }}</p>
 
