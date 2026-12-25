@@ -213,6 +213,7 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
+    Route::get('/account/tickets/{event}', [AccountController::class, 'tickets'])->whereNumber('event')->name('account.tickets');
     Route::get('/account', [AccountController::class, 'show'])->name('account.show');
     Route::patch('/account/profile', [AccountController::class, 'updateProfile'])->name('account.profile.update');
     Route::post('/account/avatar', [AccountController::class, 'updateAvatar'])->name('account.avatar.update');
