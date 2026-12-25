@@ -66,6 +66,8 @@
                 <span class="stats-timezone" aria-label="Zona horaria usada para todos los límites de fecha">{{ $range->timezone }}</span>
             </header>
 
+            @include('admin.partials.refund-reviews')
+
             <form class="stats-filter" method="GET" action="{{ route('admin.dashboard') }}" data-report-filter>
                 <fieldset class="stats-presets">
                     <legend>Rango global</legend>

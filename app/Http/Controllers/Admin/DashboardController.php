@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\PaypalRefundReview;
 use App\Reports\DashboardActivityService;
 use App\Reports\DashboardReportService;
 use App\Reports\ReportRange;
@@ -19,6 +20,9 @@ class DashboardController extends Controller
         $activityStats = (new DashboardActivityService($range))->metrics();
 
         return view('admin.stats', [
+            'refundReviews' => $request->user()->canPublishContent()
+                ? PaypalRefundReview::with('orders.ticket')->whereNull('assigned_at')->oldest('id')->limit(20)->get()
+                : collect(),
             'range' => $range,
             'reports' => $reports,
             'activityStats' => $activityStats,

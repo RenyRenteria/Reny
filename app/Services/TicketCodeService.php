@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\AccessEvent;
 use App\Models\FanEvent;
 use App\Models\Order;
+use App\Models\PaypalRefundReview;
 use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -73,26 +74,65 @@ class TicketCodeService
         ];
     }
 
-    public function checkIn(string $code): ?Ticket
+    /**
+     * @return array{status: 'checked_in'|'already_checked_in'|'refund_pending', ticket: Ticket}|null
+     */
+    public function checkIn(string $code, string $sessionId): ?array
     {
-        return DB::transaction(function () use ($code) {
-            $ticket = $this->findTicket($code);
+        $candidate = $this->findTicket($code);
+        if (! $candidate) {
+            return null;
+        }
 
-            if (! $ticket || ! in_array($ticket->status, ['reserved', 'confirmed', 'checked_in'], true)) {
+        return DB::transaction(function () use ($candidate, $sessionId) {
+            // Follow the same lock order as a refund. Revalidate the code's binding under lock.
+            $order = $candidate->order()->lockForUpdate()->first();
+            $ticket = Ticket::whereKey($candidate->id)
+                ->where('order_id', $candidate->order_id)
+                ->where('ticket_code_hash', $candidate->ticket_code_hash)
+                ->lockForUpdate()->first();
+
+            if (! $ticket || $order?->status === 'refunded'
+                || ! in_array($ticket->status, ['reserved', 'confirmed', 'checked_in'], true)) {
                 return null;
             }
-
-            if ($ticket->status === 'checked_in') {
-                return $ticket;
+            if ($ticket->checked_in_at || $ticket->status === 'checked_in') {
+                return ['status' => 'already_checked_in', 'ticket' => $ticket];
+            }
+            if ($order?->provider === 'paypal' && $order->provider_capture_id
+                && PaypalRefundReview::where('provider_capture_id', $order->provider_capture_id)
+                    ->whereNull('assigned_at')->lockForUpdate()->first()) {
+                return ['status' => 'refund_pending', 'ticket' => $ticket];
             }
 
             $ticket->forceFill([
                 'status' => 'checked_in',
                 'checked_in_at' => now(),
             ])->save();
+            $this->recordAdmission($ticket, $sessionId);
 
-            return $ticket->fresh('event');
-        });
+            return ['status' => 'checked_in', 'ticket' => $ticket];
+        }, 3);
+    }
+
+    private function recordAdmission(Ticket $ticket, string $sessionId): void
+    {
+        AccessEvent::query()->firstOrCreate([
+            'idempotency_key' => 'ticket-check-in:'.$ticket->id,
+        ], [
+            'event_name' => 'ticket_checked_in',
+            'schema_version' => 1,
+            'occurred_at' => $ticket->checked_in_at,
+            'session_id' => substr(hash('sha256', 'staff-session:'.$sessionId), 0, 64),
+            'resource_type' => 'show',
+            'resource_key' => (string) $ticket->event_id,
+            'result' => 'succeeded',
+            'metadata' => [
+                'item_type' => 'show',
+                'item_id' => (string) $ticket->event_id,
+                'result' => 'succeeded',
+            ],
+        ]);
     }
 
     public function hash(string $code): string
@@ -114,7 +154,6 @@ class TicketCodeService
         }
 
         return Ticket::query()
-            ->with('event')
             ->where('ticket_code_hash', $this->hash($code))
             ->first();
     }
@@ -126,7 +165,6 @@ class TicketCodeService
         }
 
         $ticket = Ticket::query()
-            ->with('event')
             ->find((int) $matches[1]);
 
         if (! $ticket || ! hash_equals($this->signature($ticket), $matches[2])) {

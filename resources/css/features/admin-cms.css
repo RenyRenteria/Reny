@@ -4467,3 +4467,44 @@ body.admin-cms-body[data-theme="royal"] {
 @media (prefers-reduced-motion: reduce) {
     .stats-loading span { animation: none; }
 }
+
+.stats-filter[data-refund-review] {
+    display: block;
+    overflow-wrap: anywhere;
+}
+
+[data-refund-review] fieldset {
+    display: grid;
+    min-width: 0;
+    gap: 0.75rem;
+}
+
+[data-refund-review] legend {
+    margin-bottom: 0.5rem;
+    font-weight: 800;
+}
+
+[data-refund-review] label {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 7rem;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.875rem;
+}
+
+[data-refund-review] input {
+    min-width: 0;
+    padding: 0.625rem;
+    border: 1px solid #d8b88f;
+    border-radius: 0.5rem;
+    background: white;
+}
+
+[data-refund-review] button {
+    justify-self: start;
+    padding: 0.75rem 1rem;
+    border-radius: 0.5rem;
+    background: #17110c;
+    color: white;
+    cursor: pointer;
+}

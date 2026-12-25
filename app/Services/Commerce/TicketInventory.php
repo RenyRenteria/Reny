@@ -18,20 +18,30 @@ class TicketInventory
 
     public function remaining(EditorialContent $content, bool $lock = false): int
     {
+        return max(0, (int) data_get($content->metadata, 'inventory', 0) - $this->used($content, $lock));
+    }
+
+    public function used(EditorialContent $content, bool $lock = false): int
+    {
+        // A refund changes the balance, but cannot undo a physical admission.
         $orders = Order::query()
-            ->where('product_key', $content->purchase_key)
-            ->whereNotIn('status', ['cancelled', 'failed', 'refunded'])
+            ->leftJoin('tickets', 'tickets.order_id', '=', 'orders.id')
+            ->where('orders.product_key', $content->purchase_key)
             ->where(function ($query): void {
-                $query->where('status', '!=', 'pending')
-                    ->orWhere('provider', '!=', 'paypal')
-                    ->orWhereNull('metadata->inventory->expires_at')
-                    ->orWhere('metadata->inventory->expires_at', '>', now()->toISOString());
+                $query->whereNotIn('orders.status', ['cancelled', 'failed', 'refunded'])
+                    ->where(function ($reservation): void {
+                        $reservation->where('orders.status', '!=', 'pending')
+                            ->orWhere('orders.provider', '!=', 'paypal')
+                            ->orWhereNull('orders.metadata->inventory->expires_at')
+                            ->orWhere('orders.metadata->inventory->expires_at', '>', now()->toISOString());
+                    })
+                    ->orWhereNotNull('tickets.checked_in_at');
             });
 
-        // Locking reads see the latest committed orders even on MySQL REPEATABLE READ.
-        $used = $lock ? $orders->lockForUpdate()->get(['id'])->count() : $orders->count();
-
-        return max(0, (int) data_get($content->metadata, 'inventory', 0) - $used);
+        // Read both order and admission under the stock lock, including on MySQL REPEATABLE READ.
+        return $lock
+            ? $orders->lockForUpdate()->pluck('orders.id')->unique()->count()
+            : $orders->distinct()->count('orders.id');
     }
 
     /**
