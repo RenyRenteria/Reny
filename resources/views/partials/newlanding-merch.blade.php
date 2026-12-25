@@ -6,7 +6,9 @@
     $dragonWing = $officialPieces->get('DRAGON-WING');
 @endphp
 
-<section class="merch" id="coleccion" aria-labelledby="merch-title">
+@include('partials.newlanding-campaign')
+
+<section class="merch" id="coleccion" tabindex="-1" aria-labelledby="merch-title">
   <div class="merch-inner store-collection">
     <header class="piece-line">
       <h2 id="merch-title">Vístelo a tu manera.</h2>
@@ -14,7 +16,6 @@
     </header>
     @include('partials.official-merch-grid', ['previewPhotos' => true])
     <footer class="merch-footer">
-      <p>Un poco de Reny.<br><span>Mucho de ti.</span></p>
       <a class="primary merch-shop-all" href="{{ route('store') }}">Ver toda la tienda <span aria-hidden="true">↗</span></a>
     </footer>
   </div>

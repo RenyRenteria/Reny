@@ -104,6 +104,14 @@ class CommunityPayloadBuilder
         $displayDate = $publishedOn !== ''
             ? CarbonImmutable::parse($publishedOn, config('admin.publishing_timezone', 'America/Panama'))
             : ($content->published_at ?? $content->scheduled_at ?? $content->created_at);
+        $cover = $this->coverUrl($content);
+        $mediaItems = $this->postMediaItems($content);
+
+        // A post cover identifies a single video. Keep distinct thumbnails for galleries.
+        $videoIndexes = array_keys(array_column($mediaItems, 'type'), 'video', true);
+        if ($cover && count($videoIndexes) === 1) {
+            $mediaItems[$videoIndexes[0]]['poster_url'] = url($cover);
+        }
 
         return [
             'key' => 'cms-post-'.$content->id,
@@ -111,9 +119,9 @@ class CommunityPayloadBuilder
             'time' => $displayDate?->format('M j, Y') ?? 'Publicado',
             'sort_date' => $displayDate?->getTimestamp() ?? 0,
             'body_html' => CommunityPostContent::sanitize($content->body ?: $content->summary ?: ''),
-            'image_url' => $this->coverUrl($content) ?? $this->externalImageUrl($content),
+            'image_url' => $cover ?? $this->externalImageUrl($content),
             'image_alt' => $content->title,
-            'media_items' => $this->postMediaItems($content),
+            'media_items' => $mediaItems,
             'comments_enabled' => (bool) $this->media->metadata($content, 'comments_enabled', true),
         ];
     }

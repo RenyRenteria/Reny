@@ -3,24 +3,24 @@ const gallery = document.querySelector('.dragon-gallery');
 const merchDialog = document.getElementById('merch-dialog');
 const plainClick = (event) => !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0;
 const dragonDialog = document.getElementById('dragon-dialog');
-if (dragonDialog && typeof dragonDialog.showModal === 'function') {
-  let openedFrom = null;
-  for (const link of document.querySelectorAll('[data-dragon-details]')) {
-    link.setAttribute('aria-haspopup', 'dialog');
-    link.setAttribute('aria-controls', 'dragon-dialog');
-    link.addEventListener('click', (event) => {
-      if (!plainClick(event)) return;
-      event.preventDefault();
-      openedFrom = link;
-      dragonDialog.showModal();
-    });
-  }
-  dragonDialog.querySelector('.merch-close').addEventListener('click', () => dragonDialog.close());
-  dragonDialog.addEventListener('close', () => openedFrom?.focus({ preventScroll: true }));
-  dragonDialog.addEventListener('click', (event) => {
-    if (event.target !== dragonDialog) return;
-    const bounds = dragonDialog.getBoundingClientRect();
-    if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dragonDialog.close();
+// With no dialog support, the pins still point at their catalog cards.
+for (const link of document.querySelectorAll('[data-piece-dialog], [data-dragon-details]')) {
+  const dialog = link.hasAttribute('data-dragon-details') ? dragonDialog : document.getElementById(link.dataset.pieceDialog);
+  if (typeof dialog?.showModal !== 'function') continue;
+  link.setAttribute('aria-haspopup', 'dialog');
+  link.setAttribute('aria-controls', dialog.id);
+  link.addEventListener('click', (event) => {
+    if (!plainClick(event)) return;
+    event.preventDefault();
+    dialog.showModal();
+    dialog.scrollTop = 0;
+  });
+  dialog.querySelector('.merch-close').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => link.focus({ preventScroll: true }));
+  dialog.addEventListener('click', (event) => {
+    if (event.target !== dialog) return;
+    const bounds = dialog.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
   });
 }
 if (gallery) {

@@ -1,31 +1,32 @@
 import { test, expect } from '@playwright/test';
 
-test('shop and merch show all eight pieces and preserve focus and the player on return', async ({ page }) => {
+test('shop and merch show all pieces and preserve focus and the player on return', async ({ page }) => {
     for (const path of ['/store', '/merch']) {
         await page.goto(path);
         const collection = page.locator('.store-collection');
         const cards = collection.locator('.collection-card');
-        await expect(cards).toHaveCount(8);
-        await expect(collection.getByRole('link', { name: /^Comprar / })).toHaveCount(8);
+        await expect(cards).toHaveCount(9);
+        await expect(collection.getByRole('link', { name: /^Comprar / })).toHaveCount(9);
         await expect(page.locator('[data-buy="merch"]')).toHaveCount(0);
         await expect(cards.last()).toContainText('US$179');
-        await expect(collection.locator('[data-merch-sizes]')).toHaveCount(7);
+        await expect(collection.locator('[data-merch-sizes]')).toHaveCount(8);
         await expect(collection.locator('[data-merch-product-note]')).toHaveText('Forro interior naranja');
         const width = page.viewportSize().width;
         const columns = await collection.locator('.store-collection-grid').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length);
         expect(columns).toBe(width <= 700 ? 2 : width <= 960 ? 3 : 4);
         await page.evaluate(() => { document.querySelector('[data-global-music-player]').dataset.test = 'playing'; });
         for (const [index, card] of (await cards.all()).entries()) {
+            const id = await card.getAttribute('id');
             await card.focus();
             await expect.poll(() => card.locator('img').evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
             const y = await page.evaluate(() => scrollY);
             await page.keyboard.press('Enter');
             await expect(page.locator('.piece-photo')).toBeVisible();
             expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-            if (index < 6) {
+            if (id !== 'piece-GORRA-DRAGON-GRIS' && id !== 'piece-DRAGON-WING') {
                 await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
                 await expect(page.getByRole('button', { name: 'Guía de tallas' })).toBeVisible();
-            } else if (index === 6) {
+            } else if (id === 'piece-GORRA-DRAGON-GRIS') {
                 await expect(page.getByRole('radio', { name: 'M' })).toBeChecked();
                 await expect(page.locator('.piece-guide')).toHaveCount(0);
             } else {
@@ -76,8 +77,11 @@ test('the real landing, shop and merch link to the same manual checkout', async 
         await page.goto(path);
         const collection = page.locator('#coleccion');
         await expect(collection).not.toContainText('Próximamente');
-        await expect(collection.getByRole('link', { name: /^Comprar / })).toHaveCount(8);
+        await expect(collection.getByRole('link', { name: /^Comprar / })).toHaveCount(9);
         await expect(collection.getByRole('link', { name: 'Comprar Dragon Wing Sneaker' })).toHaveAttribute('href', /\/store\/checkout\/merch-DRAGON-WING$/);
+        await expect(collection.locator('[data-official-product="HOODIE-DRAGON-SOMBRA"] img')).toHaveAttribute('src', /hoodie-dragon-sombra-768\.webp$/);
+        await expect(collection.getByRole('link', { name: 'Comprar Sudadera Dragón sombra' })).toHaveAttribute('href', /\/store\/checkout\/merch-HOODIE-DRAGON-SOMBRA$/);
+        await expect(collection.getByRole('link', { name: 'Comprar Camiseta Dragón sombra' })).toHaveAttribute('href', /\/store\/checkout\/merch-V3-T02$/);
         await collection.getByRole('link', { name: 'Comprar Camiseta Marfil vivo' }).click();
         await expect(page).toHaveURL(/\/store\/checkout\/merch-V3-T07$/);
         await expect(page.locator('#address')).toBeHidden();
@@ -88,7 +92,7 @@ test('the real landing, shop and merch link to the same manual checkout', async 
 
 test('size, measurements, limits and estimates precede personal information', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('link', { name: 'Ver tienda', exact: true }).click();
+    await page.getByRole('link', { name: 'Ver toda la tienda', exact: true }).click();
     await page.getByRole('link', { name: 'Comprar Camiseta Marfil vivo' }).click();
     const next = page.getByRole('button', { name: 'Ingresar mi dirección' });
     await next.click();

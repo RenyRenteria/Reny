@@ -13,9 +13,9 @@ test('homepage keeps its canonical, assets and page view analytics', async ({ pa
     await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /^http:\/\/127\.0\.0\.1:8000\/?$/);
     await expect.poll(() => analytics.some(event => event.name === 'page_view' && event.payload.screen === 'home')).toBe(true);
-    await expect(page.locator('[data-product-code]')).toHaveCount(8);
+    await expect(page.locator('[data-product-code]')).toHaveCount(9);
     await page.goto('/newlanding');
-    await expect(page.locator('h1')).toHaveText('Más cerca. Más Reny.');
+    await expect(page.locator('h1')).toHaveText('Son of the Dragon');
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
 });
 
@@ -44,15 +44,16 @@ test('returning home from the app reloads the campaign and its interactions', as
     await page.goto('/music');
     await page.locator('.site-header .site-signature').click();
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.locator('h1')).toHaveText('Más cerca. Más Reny.');
+    await expect(page.locator('h1')).toHaveText('Son of the Dragon');
     await page.locator('[data-merch-enlarge]').first().click();
     await expect(page.locator('#merch-dialog')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.locator('#merch-dialog')).toBeHidden();
-    await page.locator('.royal-hero-actions a[href$="/royals"]').click();
+    if (page.viewportSize().width <= 900) await page.locator('.mobile-nav summary').click();
+    await page.getByRole('link', { name: 'Royal Pass', exact: true }).click();
     await expect(page).toHaveURL(/\/royals$/);
     await page.goBack();
-    await expect(page.locator('h1')).toHaveText('Más cerca. Más Reny.');
+    await expect(page.locator('h1')).toHaveText('Son of the Dragon');
     await page.locator('[data-dragon-details]').click();
     await expect(page.locator('#dragon-dialog')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);

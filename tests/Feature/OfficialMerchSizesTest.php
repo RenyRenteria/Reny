@@ -21,6 +21,7 @@ class OfficialMerchSizesTest extends TestCase
             'V3-T02' => ['3MTXZB23', $shirts],
             'T02' => ['3MTXZB23', $shirts],
             'V3-H07' => ['3MHZDM16', $hoodies],
+            'HOODIE-DRAGON-SOMBRA' => ['3MHZDM16', $hoodies],
             'H07' => ['3MHZDM16', $hoodies],
             'V3-J09' => ['3MJKJM03', $jacket],
             'GORRA-DRAGON-GRIS' => ['3AMSYS15', 'Talla: M'],
@@ -32,7 +33,7 @@ class OfficialMerchSizesTest extends TestCase
             $document = new \DOMDocument;
             @$document->loadHTML('<?xml encoding="utf-8" ?>'.$html);
             $xpath = new \DOMXPath($document);
-            $this->assertSame(7, $xpath->query('//*[@data-merch-sizes]')->length);
+            $this->assertSame(count($expected), $xpath->query('//article[@data-official-product]//*[@data-merch-sizes]')->length);
             $this->assertSame(1, $xpath->query('//*[@data-merch-product-note]')->length);
 
             foreach ($expected as $code => [$base, $sizes]) {
