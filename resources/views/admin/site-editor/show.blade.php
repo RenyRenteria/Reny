@@ -16,6 +16,12 @@
 
 @extends('admin.layout')
 
+@if ($activePage === 'community')
+    @section('head')
+        @vite('resources/css/cms-manager.css')
+    @endsection
+@endif
+
 @section('title', 'Reny Site Editor')
 @section('admin_section', 'site-editor')
 @section('admin_theme', $pageConfig['theme'])

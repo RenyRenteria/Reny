@@ -55,14 +55,14 @@ class CommunityPostCmsTest extends TestCase
             ->get(route('admin.site-editor.show', ['page' => 'community']))
             ->assertOk()
             ->assertSee('Royal Posts')
-            ->assertSee('Publish now')
+            ->assertSee('Publicar ahora')
             ->assertSee('Contenido enriquecido');
 
         $this->actingAsAdmin($otherAdmin)
             ->get(route('admin.site-editor.show', ['page' => 'community']))
             ->assertOk()
             ->assertSee('Royal Posts')
-            ->assertSee('Publish now')
+            ->assertSee('Publicar ahora')
             ->assertDontSee('Módulo restringido');
 
         $this->actingAsAdmin($otherAdmin)
@@ -152,6 +152,10 @@ class CommunityPostCmsTest extends TestCase
         $this->assertNotNull($thumbnail);
         $this->assertSame('video_thumbnail', $thumbnail->pivot->role);
         Storage::disk('public')->assertExists($thumbnail->path);
+
+        $this->get(route('admin.site-editor.show', ['page' => 'community']))
+            ->assertOk()
+            ->assertSeeInOrder(['class="post-art"', $image->publicUrl(), 'Post con galería local', 'name="remove_attachment_ids[]"', $video->publicUrl()], false);
 
         $this->get('/royals')
             ->assertOk()
@@ -383,7 +387,7 @@ class CommunityPostCmsTest extends TestCase
             ->get(route('admin.site-editor.show', ['page' => 'community']))
             ->assertOk()
             ->assertSee('data-max-video-bytes="1073741824"', false)
-            ->assertSee('Videos: 1 GB maximum each.');
+            ->assertSee('Máximo 1 GB por video.');
 
         $phpLimits = parse_ini_file(public_path('.user.ini'));
 

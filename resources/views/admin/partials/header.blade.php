@@ -5,7 +5,6 @@
     $contentSection = request()->query('section');
     $isContentRoute = request()->routeIs('admin.content.*') || request()->routeIs('admin.editorial.*');
     $isSiteEditorRoute = request()->routeIs('admin.site-editor.*');
-    $isPhotosRoute = request()->routeIs('admin.photos.*');
 
     $headerTabs = [
         [
@@ -21,20 +20,6 @@
             'page' => 'music',
             'content_section' => 'music',
             'nav' => 'site-editor',
-        ],
-        [
-            'label' => 'VIDEOS',
-            'href' => route('admin.site-editor.show', ['page' => 'videos']),
-            'page' => 'videos',
-            'content_section' => 'video',
-            'nav' => 'site-editor',
-        ],
-        [
-            'label' => 'PHOTOS',
-            'href' => route('admin.photos.index'),
-            'page' => 'photos',
-            'content_section' => 'video',
-            'nav' => 'photos',
         ],
         [
             'label' => 'COMMUNITY',
@@ -58,12 +43,8 @@
         ],
     ];
 
-    $isActiveHeaderTab = function (array $tab) use ($contentSection, $currentAdminSection, $currentPage, $isContentRoute, $isPhotosRoute, $isSiteEditorRoute): bool {
+    $isActiveHeaderTab = function (array $tab) use ($contentSection, $currentAdminSection, $currentPage, $isContentRoute, $isSiteEditorRoute): bool {
         if ($currentAdminSection === 'store' && ($tab['page'] ?? null) === 'store') {
-            return true;
-        }
-
-        if ($isPhotosRoute && ($tab['nav'] ?? null) === 'photos') {
             return true;
         }
 
