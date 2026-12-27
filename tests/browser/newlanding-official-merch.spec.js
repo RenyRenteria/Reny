@@ -7,7 +7,6 @@ const products = [
     ['Sudadera Marfil vivo', 'US$70'],
     ['Sudadera Dragón sombra', 'US$70'],
     ['Sudadera Reliquia', 'US$70'],
-    ['Chaqueta Ceniza', 'US$70'],
     ['Gorra Dragón gris', 'US$20'],
 ];
 
@@ -18,9 +17,9 @@ test('official designs display approved prices and open their own image with foc
     page.on('request', request => { if (request.method() !== 'GET') writes.push(request.url()); });
     await page.goto('/newlanding');
     await expect(page.locator('#coleccion article')).toHaveCount(products.length + 1);
-    await expect(page.locator('#coleccion .piece-line span')).toHaveText('9 piezas');
+    await expect(page.locator('#coleccion .piece-line span')).toHaveText('8 piezas');
     await expect(page.locator('#coleccion [data-merch-sizes]')).toHaveCount(products.length);
-    await expect(page.locator('[data-product-code="V3-J09"] [data-merch-product-note]')).toHaveText('Forro interior naranja');
+    await expect(page.locator('[data-product-code="V3-J09"]')).toHaveCount(0);
     const dialog = page.locator('#merch-dialog');
     for (const [name, price] of products) {
         const card = page.getByRole('article', { name, exact: true });

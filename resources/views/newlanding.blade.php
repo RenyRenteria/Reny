@@ -13,7 +13,7 @@
   @endif
   @include('partials.public-seo', ['seo' => [
     'canonical_url' => route('home'),
-    'meta_description' => 'Descubre Son of the Dragon, la colección oficial de Reny Renteria. Explora las camisetas, sudaderas, chaquetas y accesorios.',
+    'meta_description' => 'Descubre Son of the Dragon, la colección oficial de Reny Renteria. Explora las camisetas, sudaderas, gorras y zapatillas.',
     'og_image' => asset('newlanding-assets/merch/son-of-the-dragon.webp'),
   ], 'fallbackTitle' => 'Reny Renteria'])
   <link rel="icon" href="data:,">

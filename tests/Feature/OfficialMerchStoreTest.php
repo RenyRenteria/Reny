@@ -22,7 +22,7 @@ class OfficialMerchStoreTest extends TestCase
                 ->assertSee('Envío según tarifa de Yoycol para tu destino, calculado antes de pagar.');
 
             $html = $response->getContent();
-            $this->assertSame(9, substr_count($html, 'data-official-product='));
+            $this->assertSame(8, substr_count($html, 'data-official-product='));
             foreach ([
                 ['V3-T07', 'Camiseta Marfil vivo', 40],
                 ['V3-T02', 'Camiseta Dragón sombra', 40],
@@ -30,7 +30,6 @@ class OfficialMerchStoreTest extends TestCase
                 ['V3-H07', 'Sudadera Marfil vivo', 70],
                 ['HOODIE-DRAGON-SOMBRA', 'Sudadera Dragón sombra', 70],
                 ['H07', 'Sudadera Reliquia', 70],
-                ['V3-J09', 'Chaqueta Ceniza', 70],
                 ['GORRA-DRAGON-GRIS', 'Gorra Dragón gris', 20],
                 ['DRAGON-WING', 'Dragon Wing Sneaker', 179],
             ] as [$code, $name, $price]) {
@@ -70,7 +69,7 @@ class OfficialMerchStoreTest extends TestCase
 
     public function test_displayed_design_codes_do_not_open_an_unconfigured_checkout(): void
     {
-        foreach (['V3-T07', 'V3-T02', 'T02', 'V3-H07', 'HOODIE-DRAGON-SOMBRA', 'H07', 'V3-J09', 'GORRA-DRAGON-GRIS', 'DRAGON-WING'] as $code) {
+        foreach (['V3-T07', 'V3-T02', 'T02', 'V3-H07', 'HOODIE-DRAGON-SOMBRA', 'H07', 'GORRA-DRAGON-GRIS', 'DRAGON-WING'] as $code) {
             $this->get('/store/checkout/'.$code)->assertNotFound();
         }
     }

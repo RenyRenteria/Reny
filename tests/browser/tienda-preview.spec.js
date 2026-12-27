@@ -20,7 +20,7 @@ test.beforeEach(async ({ page, context }, testInfo) => {
     await expect(page.getByRole('link', { name: 'Ver tienda' })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tienda oficial');
-    await expect(page.getByRole('link', { name: /Comprar$/ })).toHaveCount(9);
+    await expect(page.getByRole('link', { name: /Comprar$/ })).toHaveCount(8);
 });
 
 test('preview requires a size and updates the price before the address step', async ({ page }) => {
@@ -52,7 +52,7 @@ test('preview requires a size and updates the price before the address step', as
 
 test('preview preserves the catalog on return and shows Dragon Wing with shipping paid separately', async ({ page }) => {
     const cards = page.locator('.card');
-    await expect(cards).toHaveCount(9);
+    await expect(cards).toHaveCount(8);
     for (const card of await cards.all()) {
         const href = await card.getAttribute('href');
         await card.scrollIntoViewIfNeeded();

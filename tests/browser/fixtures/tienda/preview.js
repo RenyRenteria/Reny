@@ -22,10 +22,6 @@ const measurements = {
         XS: [96, 66], S: [104, 69], M: [112, 71], L: [120, 74], XL: [130, 76],
         '2XL': [140, 79], '3XL': [150, 81], '4XL': [160, 84], '5XL': [170, 86], '6XL': [180, 89],
     },
-    '3MJKJM03': {
-        XS: [112, 69], S: [120, 70], M: [128, 71], L: [136, 72], XL: [143, 74],
-        '2XL': [150, 76], '3XL': [158, 78], '4XL': [165, 79], '5XL': [170, 80],
-    },
 };
 
 function element(tag, text) {
@@ -58,14 +54,13 @@ function showGuide() {
         row.append(element('th', size));
         for (const value of rows[size]) row.insertCell().textContent = value.toLocaleString('es');
     }
-    const margin = current.base === '3MJKJM03' ? 3 : 5;
     const source = element('a', 'Ver ficha de referencia en Yoycol');
     source.href = 'https://www.yoycol.com/product_detail/' + current.base;
     source.target = '_blank';
     source.rel = 'noopener';
     showPanel('Guía de tallas', element('strong', current.name),
         element('p', 'Compara con una prenda extendida. Mide de axila a axila y multiplica por dos para obtener el contorno de pecho. Mide el largo desde el hombro hasta el borde inferior.'),
-        table, element('p', 'Medidas orientativas en cm. Pueden variar hasta ' + margin + ' cm.'), source);
+        table, element('p', 'Medidas orientativas en cm. Pueden variar hasta 5 cm.'), source);
 }
 
 function updateEstimate() {

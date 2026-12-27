@@ -38,22 +38,6 @@ return [
                 '6XL' => [180, 89],
             ],
         ],
-        '3MJKJM03' => [
-            'sizes' => ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL'],
-            'note' => 'Forro interior naranja',
-            'tolerance_cm' => 3,
-            'measurements' => [
-                'XS' => [112, 69],
-                'S' => [120, 70],
-                'M' => [128, 71],
-                'L' => [136, 72],
-                'XL' => [143, 74],
-                '2XL' => [150, 76],
-                '3XL' => [158, 78],
-                '4XL' => [165, 79],
-                '5XL' => [170, 80],
-            ],
-        ],
         '3AMSYS15' => ['sizes' => ['M']],
     ],
     'products' => [
@@ -63,7 +47,6 @@ return [
         ['code' => 'V3-H07', 'name' => 'Hoodie Marfil vivo', 'image' => 'hoodie-marfil-vivo', 'price' => 70, 'yoycol_base_code' => '3MHZDM16'],
         ['code' => 'HOODIE-DRAGON-SOMBRA', 'name' => 'Hoodie Dragón sombra', 'image' => 'hoodie-dragon-sombra', 'price' => 70, 'yoycol_base_code' => '3MHZDM16'],
         ['code' => 'H07', 'name' => 'Hoodie Reliquia', 'image' => 'hoodie-reliquia', 'price' => 70, 'yoycol_base_code' => '3MHZDM16'],
-        ['code' => 'V3-J09', 'name' => 'Chaqueta Ceniza', 'image' => 'chaqueta-ceniza', 'price' => 70, 'yoycol_base_code' => '3MJKJM03'],
         ['code' => 'GORRA-DRAGON-GRIS', 'name' => 'Gorra Dragón gris', 'image' => 'gorra-dragon-gris', 'price' => 20, 'yoycol_base_code' => '3AMSYS15'],
     ],
     'dragon_photos' => [
