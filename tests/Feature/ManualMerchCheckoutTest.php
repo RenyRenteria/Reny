@@ -120,7 +120,10 @@ class ManualMerchCheckoutTest extends TestCase
             $response = $this->get($path)->assertOk()->assertDontSee('todavía no se pueden comprar')
                 ->assertDontSee('V3-J09')->assertDontSee('Chaqueta Ceniza')
                 ->assertDontSee('Consultar Dragon Wing')->assertDontSee('Consultar envío')
-                ->assertSee('El envío de las zapatillas se cotiza y cobra aparte');
+                ->assertDontSee('store-collection-note', false)
+                ->assertDontSee('El envío estándar de Yoycol se suma antes de pagar, excepto en Dragon Wing.')
+                ->assertDontSee('El envío de las zapatillas se cotiza y cobra aparte')
+                ->assertDontSee('Impuestos de importación aparte, si aplican.');
             foreach (app(OfficialMerch::class)->pieces() as $piece) {
                 $name = str_replace('Hoodie ', 'Sudadera ', $piece['name']);
                 $response->assertSee('aria-label="Comprar '.$name.'"', false)
@@ -150,9 +153,11 @@ class ManualMerchCheckoutTest extends TestCase
         config(['manual_merch.shipping_mode' => 'yoycol_standard']);
         $links = app(OfficialMerch::class)->checkoutLinks();
         $this->assertCount(8, $links);
-        $this->get('/merch')->assertSee('El envío estándar de Yoycol')
+        $this->get('/merch')->assertDontSee('El envío estándar de Yoycol')
             ->assertSee('/store/checkout/merch-T02')->assertSee('/store/checkout/merch-DRAGON-WING');
         $this->get('/store/checkout/merch-T02')->assertOk()->assertSee('Envío estándar')
+            ->assertSee('El envío estándar de Yoycol se suma antes de pagar según la pieza, el destino y la cantidad.')
+            ->assertSee('No incluye posibles impuestos de importación.')
             ->assertSee('data-first="1192" data-additional="595"', false)->assertDontSee('value="CN"', false);
 
         $request = $this->address();

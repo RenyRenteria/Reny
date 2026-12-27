@@ -33,4 +33,6 @@
         </li>
     @endforeach
 </ol>
-<p class="store-collection-note">{{ $merch->shippingNote() }} Impuestos de importación aparte, si aplican.</p>
+@if ($shippingNote = $merch->shippingNote())
+    <p class="store-collection-note">{{ $shippingNote }}</p>
+@endif
