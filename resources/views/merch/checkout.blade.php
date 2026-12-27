@@ -1,5 +1,5 @@
 @php
-    $name = str_replace('Hoodie ', 'Sudadera ', $product['title']);
+    $name = Str::replaceStart('Hoodie ', 'Sudadera ', $product['title']);
     $base = config('official_merch.yoycol_bases.'.$product['yoycol_base_code']);
     $shoe = $product['source_id'] === 'DRAGON-WING';
     $single = count($product['sizes']) === 1;
@@ -12,13 +12,13 @@
 @endphp
 @extends('merch.layout', [
     'name' => $name,
-    'price' => $product['amount_cents'] / 100,
-    'photo' => Str::beforeLast($product['image_url'], '-768.webp'),
+    'price' => $product['display_price'],
+    'photo' => $product['image_url'], 'large' => $product['large_url'], 'alt' => $product['image_alt'],
 ])
 
 @section('gallery')
     @if ($shoe)
-        @include('merch.dragon-gallery')
+        @include('merch.dragon-gallery', ['galleryName' => $name])
     @endif
 @endsection
 

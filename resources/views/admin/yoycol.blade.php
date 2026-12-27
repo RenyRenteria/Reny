@@ -17,8 +17,8 @@
                 <label>Pieza de la colección oficial
                     <select name="official_code">
                         <option value="">Sin vincular</option>
-                        @foreach (app(\App\Services\Commerce\OfficialMerch::class)->pieces() as $piece)
-                            <option value="{{ $piece['code'] }}" @selected($product->official_code === $piece['code'])>{{ $piece['code'] }} · {{ $piece['name'] }} · US${{ $piece['price'] }}</option>
+                        @foreach ($pieces as $piece)
+                            <option value="{{ $piece['code'] }}" @selected($product->official_code === $piece['code'])>{{ $piece['code'] }} · {{ $piece['name'] }} · US${{ $piece['price'] }}{{ $piece['state'] === 'hidden' ? ' · Oculto' : '' }}</option>
                         @endforeach
                     </select>
                 </label>

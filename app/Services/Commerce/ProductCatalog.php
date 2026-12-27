@@ -32,7 +32,9 @@ class ProductCatalog
         if (str_starts_with($productKey, 'yoycol-')) {
             $product = config('yoycol.enabled') ? YoycolProduct::find(substr($productKey, 7)) : null;
 
-            return $product?->purchasable() ? $product->catalogProduct() : null;
+            $catalog = app(OfficialMerch::class);
+
+            return $product?->purchasable($catalog) ? $product->catalogProduct($catalog) : null;
         }
 
         if ($productKey === '') {

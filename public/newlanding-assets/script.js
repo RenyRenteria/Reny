@@ -42,7 +42,7 @@ if (gallery) {
       event.preventDefault();
       photo.srcset = link.dataset.srcset;
       photo.src = link.dataset.src;
-      photo.alt = `Dragon Wing Sneaker: ${link.getAttribute('aria-label')}`;
+      photo.alt = `${document.getElementById('dragon-title').textContent}: ${link.getAttribute('aria-label')}`;
       enlarge.href = link.href;
       for (const item of thumbnails) item.setAttribute('aria-pressed', String(item === link));
     });

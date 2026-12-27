@@ -20,6 +20,7 @@ class YoycolController extends Controller
     {
         return view('admin.yoycol', [
             'products' => YoycolProduct::orderBy('id')->get(),
+            'pieces' => app(OfficialMerch::class)->pieces(true),
             'fulfillments' => YoycolFulfillment::with('order')->latest()->paginate(25),
         ]);
     }
@@ -33,7 +34,7 @@ class YoycolController extends Controller
 
     public function update(Request $request, YoycolProduct $product): RedirectResponse
     {
-        $pieces = app(OfficialMerch::class)->pieces();
+        $pieces = app(OfficialMerch::class)->pieces(true);
         $data = $request->validate([
             'official_code' => ['nullable', Rule::in($pieces->keys()->all()), Rule::unique('yoycol_products', 'official_code')->ignore($product->id)],
             'title' => ['required', 'string', 'max:160'],
@@ -43,8 +44,8 @@ class YoycolController extends Controller
         ]);
         $price = isset($data['price']) ? (int) round($data['price'] * 100) : null;
         $code = $data['official_code'] ?? null;
-        if ($code) {
-            $price = $pieces[$code]['price'] * 100;
+        if (filled($code)) {
+            $price = $pieces[$code]['price_cents'];
             $data['title'] = $pieces[$code]['name'];
         }
         if ($request->boolean('published') && (! $price || ! count($product->variants) || ! $product->synced_at?->gt(now()->subDay()))) {

@@ -1,5 +1,5 @@
 @extends('yoycol.layout')
-@section('title', $product->title)
+@section('title', $listing['title'])
 @section('content')
 <a href="{{ route('merch') }}" class="yoycol-back">← Back to merch</a>
 <div class="yoycol-checkout" data-yoycol-checkout
@@ -10,9 +10,9 @@
     data-product-key="{{ $product->productKey() }}"
     data-paypal-client="{{ config('services.paypal.client_id') }}">
     <section class="yoycol-product">
-        @if ($product->image_url)<img data-product-image src="{{ $product->image_url }}" alt="{{ $product->title }}">@endif
+        @if ($listing['image_url'])<img data-product-image src="{{ $listing['image_url'] }}" alt="{{ $listing['image_alt'] }}">@endif
         <p class="yoycol-eyebrow">OFFICIAL MERCH · MADE TO ORDER</p>
-        <h1>{{ $product->title }}</h1>
+        <h1>{{ $listing['title'] }}</h1>
         <p>{{ $product->description }}</p>
         <strong class="yoycol-price">${{ number_format($product->price_cents / 100, 2) }} USD</strong>
         <p>Shipping calculated below. Includes one month of Royal Pass.</p>
@@ -25,8 +25,8 @@
                 <div class="yoycol-fields">
                     <label class="yoycol-wide">Size / color
                         <select name="variant_id" required>
-                            @foreach ($product->variants as $variant)
-                                <option value="{{ $variant['id'] }}" data-image="{{ $variant['image_url'] ?? $product->image_url }}">{{ $variant['label'] }}</option>
+                            @foreach ($product->availableVariants() as $variant)
+                                <option value="{{ $variant['id'] }}" data-image="{{ $variant['image_url'] ?? $listing['image_url'] }}">{{ $variant['label'] }}</option>
                             @endforeach
                         </select>
                     </label>

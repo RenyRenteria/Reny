@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\YoycolFulfillment;
 use App\Models\YoycolProduct;
 use App\Models\YoycolQuote;
+use App\Services\Commerce\MerchCatalog;
 use App\Services\Yoycol\YoycolCatalog;
 use App\Services\Yoycol\YoycolCheckout;
 use App\Services\Yoycol\YoycolClient;
@@ -395,6 +396,35 @@ class YoycolCommerceTest extends TestCase
         $this->postJson('/checkout/paypal/orders', [
             ...$this->checkoutPayload($product), 'yoycol_quote_id' => $quote,
         ])->assertUnprocessable();
+        $this->assertDatabaseCount('orders', 0);
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), 'paypal.test'));
+    }
+
+    public function test_supplier_links_obey_restricted_sizes_and_cannot_reopen_paused_or_hidden_items(): void
+    {
+        $actor = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $product = $this->product(['official_code' => 'DRAGON-WING', 'price_cents' => 17900]);
+        $this->fakeProviders();
+        $quote = $this->quote($product);
+        $change = function ($sizes, $state) use ($actor) {
+            MerchCatalog::change($actor, MerchCatalog::collection()->head_id, function ($catalog) use ($sizes, $state) {
+                $idx = array_search('DRAGON-WING', array_column($catalog['items'], 'code'), true);
+                $catalog['items'][$idx]['sizes'] = $sizes;
+                $catalog['items'][$idx]['state'] = $state;
+                $catalog['items'][$idx]['name'] = 'Ala';
+
+                return $catalog;
+            }, publish: true);
+        };
+        $change(['US7'], 'sale');
+        $this->get(route('store.checkout', $product->productKey()))->assertOk()->assertSee('Ala')->assertSee('US7(EUR40)');
+        $change(['US9'], 'sale');
+        $this->postJson('/checkout/paypal/orders', [...$this->checkoutPayload($product), 'yoycol_quote_id' => $quote])->assertUnprocessable();
+        foreach (['paused', 'hidden'] as $state) {
+            $change(['US7'], $state);
+            $this->get(route('store.checkout', $product->productKey()))->assertNotFound();
+            $this->postJson(route('yoycol.quote', $product), $this->addressPayload())->assertNotFound();
+        }
         $this->assertDatabaseCount('orders', 0);
         Http::assertNotSent(fn ($request) => str_contains($request->url(), 'paypal.test'));
     }

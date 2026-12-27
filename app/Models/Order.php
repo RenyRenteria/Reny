@@ -58,6 +58,11 @@ class Order extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function dispatchEvents(): HasMany
+    {
+        return $this->hasMany(MerchDispatchEvent::class)->orderBy('id');
+    }
+
     public function refunds(): HasMany
     {
         return $this->hasMany(OrderRefund::class);

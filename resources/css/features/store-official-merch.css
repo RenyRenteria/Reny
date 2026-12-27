@@ -45,3 +45,11 @@
     .collection-card .piece-button { min-height: 46px; padding: 0 12px; font-size: 15px; }
     .collection-card h3 { font-size: clamp(16px, 4.65vw, 21px); }
 }
+
+.campaign-photo > img { aspect-ratio: 3 / 2; object-fit: cover; }
+.campaign-copy, .campaign-summary, .dragon-summary, .collection-card, .piece-columns > section { overflow-wrap: anywhere; min-width: 0; }
+.campaign-copy { max-width: 44%; }
+.campaign-pin span { max-width: min(24vw, 240px); overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 760px) {
+    .campaign-copy { max-width: 94%; }
+}

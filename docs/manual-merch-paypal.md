@@ -95,6 +95,34 @@ breakdown above and created a completed manual order and zero supplier orders.
 The local browser CLI was unable to launch Chromium on this Mac. The CI
 browser suite runs separately. The real PayPal sandbox test remains open.
 
+## Catalog and dispatch in the CMS
+
+Run the migrations before serving the new release. The catalog migration imports
+the eight current designs from configuration once. Future edits come from the
+published revision. Keep the private media disk separate from public storage
+and back it up with the database. Leave the historical WebP files in place.
+
+From Store or Home, open **Gestor de merch** with an administrator or artist
+administrator account. Save products, order and cover into a shared draft.
+Sizes are manual availability switches. Hidden items lose their cover markers
+and checkout links. Codes and categories are permanent. Use **Vista previa** to
+compare the draft to the live collection and explicitly publish the whole set.
+If another session saved a revision, reload and reapply your change.
+
+For rollback, use **Vista previa → Historial de publicaciones**. Restore the
+last good version as a draft, check the differences and publish it. Restoring
+replaces all pending edits. It does not rewrite orders. Keep sales paused if
+rates or credentials are missing. A supplier listing with an outdated price
+requires reconfirmation in Yoycol before accepting orders.
+
+**Pedidos** filters manual orders by reference or next step. For separate
+shipping, record the quote, collect payment outside the CMS, then verify the
+payment and enter its receipt reference. Start preparation, record a tracking
+number when sending and mark delivery after confirmation. These actions only
+record progress. They never charge the buyer, submit a supplier order or send
+email. A pending refund review or any refund blocks further progress, including
+after shipment. Keep the tracking number for reconciliation.
+
 ## Operations
 
 The CMS Store editor links to **Merch · Pedidos manuales**. Administrators and artist
@@ -108,8 +136,7 @@ The scheduled `merch:recover-payments` command checks ambiguous payments through
 read-only PayPal lookups. It continues when new sales are paused and never issues
 a replacement capture or supplier request. Manual capture cannot be cancelled or
 repeated once confirmation starts. Existing account purchase history shows the
-confirmed purchase; delivery coordination remains manual. This change does not
-add shipment tracking or automatic customer/operator email.
+confirmed purchase. Delivery coordination remains manual.
 
 ## Validation, December 11
 

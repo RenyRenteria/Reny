@@ -56,6 +56,9 @@ class MediaAsset extends Model
 
     protected static function booted(): void
     {
+        // Immutable collection photos (including private drafts) stay out of generic CMS pickers and mutations.
+        static::addGlobalScope('merch', fn (Builder $query) => $query->whereNull('media_assets.metadata->merch'));
+
         static::creating(function (MediaAsset $asset): void {
             $asset->uuid ??= (string) Str::uuid();
         });
