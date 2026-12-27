@@ -1,6 +1,6 @@
 @if (auth()->user()?->canPublishContent())
     <p class="admin-actions">
-        <a href="{{ route('admin.merch.index') }}" class="admin-button">Gestor de merch</a>
+        <a href="{{ route('admin.merch.index') }}" class="admin-button admin-button-primary">Gestor de merch</a>
         <a href="{{ route('admin.manual-merch.orders') }}" class="admin-button admin-button-ghost">Merch · Pedidos manuales</a>
         <a href="{{ route('admin.yoycol.index') }}" class="admin-button admin-button-ghost">Yoycol · Productos y pedidos</a>
     </p>
