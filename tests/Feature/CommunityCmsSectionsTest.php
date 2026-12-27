@@ -27,16 +27,72 @@ class CommunityCmsSectionsTest extends TestCase
 
         $response
             ->assertOk()
-            ->assertSeeInOrder(['>Post<', '>Members<', '>RSVP List<'], false)
+            ->assertSeeInOrder(['>Posts<', '>Members<', '>RSVP List<'], false)
             ->assertSee('data-community-panel="post"', false)
             ->assertSee('data-community-post-modal-open', false)
             ->assertSee('data-community-post-modal', false)
             ->assertSee('data-community-live-preview', false)
-            ->assertSee('src="'.url('/royals').'"', false)
-            ->assertSee('Save draft')
-            ->assertSee('Schedule')
-            ->assertSee('Publish now')
-            ->assertSee('Delete post');
+            ->assertSee('data-src="'.url('/royals').'"', false)
+            ->assertDontSee(' src="'.url('/royals').'"', false)
+            ->assertSee('Guardar borrador')
+            ->assertSee('Programar')
+            ->assertSee('Publicar ahora')
+            ->assertSee('Eliminar post');
+    }
+
+    public function test_cms_header_omits_photos_and_videos_but_posts_still_allow_attachments(): void
+    {
+        $this->actingAsAdmin(User::factory()->create(['role' => User::ROLE_ADMIN]));
+
+        $this->get(route('admin.site-editor.show', ['page' => 'community']))
+            ->assertOk()
+            ->assertSeeTextInOrder(['HOME', 'MUSIC', 'COMMUNITY', 'STORE', 'STATS'])
+            ->assertDontSee('href="'.route('admin.photos.index').'"', false)
+            ->assertDontSee('href="'.route('admin.site-editor.show', ['page' => 'videos']).'"', false)
+            ->assertSee('name="attachments[]"', false)
+            ->assertSee('video/mp4')
+            ->assertSee('Crear el primer post')
+            ->assertDontSee('data-post-search', false);
+    }
+
+    public function test_post_cards_show_status_and_open_the_matching_editor(): void
+    {
+        $this->actingAsAdmin(User::factory()->create(['role' => User::ROLE_ADMIN]));
+        $post = EditorialContent::factory()->scheduled()->create(['title' => 'Mañana en Panamá']);
+        EditorialContent::factory()->published()->create(['title' => 'En vivo']);
+        EditorialContent::factory()->create(['title' => 'Próximo ensayo']);
+
+        $response = $this->get(route('admin.site-editor.show', ['page' => 'community', 'edit' => $post->id]))
+            ->assertOk()
+            ->assertSee('data-post-search', false)
+            ->assertSee('data-post-state', false)
+            ->assertSee('data-post-reset', false)
+            ->assertSeeInOrder(['data-post-status="scheduled"', 'Mañana en Panamá', 'data-post-status="published"', 'En vivo', 'data-post-status="draft"', 'Próximo ensayo'], false)
+            ->assertSee('aria-controls="post-'.$post->id.'"', false)
+            ->assertSeeInOrder(['id="post-'.$post->id.'"', 'data-open-on-load="true"', route('admin.site-editor.community-posts.update', $post)], false);
+
+        $this->assertSame(1, substr_count($response->getContent(), 'data-open-on-load="true"'));
+    }
+
+    public function test_failed_schedule_reopens_just_the_edited_post_with_its_submitted_values(): void
+    {
+        $this->actingAsAdmin(User::factory()->create(['role' => User::ROLE_ADMIN]));
+        $post = EditorialContent::factory()->create(['title' => 'Original']);
+        $url = route('admin.site-editor.show', ['page' => 'community']);
+
+        $this->from($url)->patch(route('admin.site-editor.community-posts.update', $post), [
+            'post_form' => (string) $post->id,
+            'title' => 'Edición pendiente',
+            'body' => '<p>Texto pendiente</p>',
+            'published_on' => now()->toDateString(),
+            'action' => 'schedule',
+        ])->assertSessionHasErrors('scheduled_at');
+
+        $response = $this->withCookie(session()->getName(), session()->getId())->get($url)->assertOk()
+            ->assertSeeInOrder(['id="post-'.$post->id.'"', 'data-open-on-load="true"', 'value="Edición pendiente"', '<p>Texto pendiente</p>', 'id="post-new"', 'data-open-on-load="false"'], false);
+
+        $this->assertSame(1, substr_count($response->getContent(), 'value="Edición pendiente"'));
+        $this->assertSame('Original', $post->fresh()->title);
     }
 
     public function test_members_can_be_searched_filtered_and_exported_without_staff_accounts(): void

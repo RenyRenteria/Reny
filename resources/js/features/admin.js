@@ -1,3 +1,4 @@
+import { initializeCommunityCms } from './admin-community-posts.js';
 import { initializeCommunityMediaValidation } from './admin-community-media.js';
 
 const adminSectionThemes = {
@@ -155,55 +156,6 @@ const initializeCommunityRichEditors = () => {
         editor.addEventListener('blur', sync);
         editor.closest('form')?.addEventListener('submit', sync);
         sync();
-    });
-};
-
-const initializeCommunityCms = () => {
-    const modal = document.querySelector('[data-community-post-modal]');
-
-    if (modal) {
-        const openModal = () => {
-            if (typeof modal.showModal === 'function') {
-                modal.showModal();
-            } else {
-                modal.setAttribute('open', '');
-            }
-
-            modal.querySelector('input[name="title"]')?.focus();
-        };
-        const closeModal = () => {
-            if (typeof modal.close === 'function') {
-                modal.close();
-            } else {
-                modal.removeAttribute('open');
-            }
-        };
-
-        document.querySelectorAll('[data-community-post-modal-open]').forEach((button) => {
-            button.addEventListener('click', openModal);
-        });
-        modal.querySelectorAll('[data-community-post-modal-close]').forEach((button) => {
-            button.addEventListener('click', closeModal);
-        });
-        modal.addEventListener('click', (event) => {
-            if (event.target === modal) {
-                closeModal();
-            }
-        });
-
-        if (modal.dataset.openOnLoad === 'true') {
-            openModal();
-        }
-    }
-
-    document.querySelectorAll('[data-community-preview-refresh]').forEach((button) => {
-        button.addEventListener('click', () => {
-            const preview = document.querySelector('[data-community-live-preview]');
-
-            if (preview?.contentWindow) {
-                preview.contentWindow.location.reload();
-            }
-        });
     });
 };
 

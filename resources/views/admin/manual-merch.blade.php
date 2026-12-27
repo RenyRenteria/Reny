@@ -2,10 +2,10 @@
 @section('title', 'Merch · Pedidos manuales')
 @section('admin_section', 'store')
 @section('head')
-    @vite('resources/css/merch-manager.css')
+    @vite('resources/css/cms-manager.css')
 @endsection
 @section('content')
-<section class="merch-manager">
+<section class="cms-manager merch-manager">
     <div class="mm-heading"><h1>Gestor de merch</h1></div>
     @include('admin.merch.tabs', ['tab' => 'orders'])
     <div class="mm-between mm-heading">

@@ -1,331 +1,180 @@
 @php
-    $communityUrls = [
-        'post' => route('admin.site-editor.show', ['page' => 'community', 'community_section' => 'post']),
-        'members' => route('admin.site-editor.show', ['page' => 'community', 'community_section' => 'members']),
-        'rsvp' => route('admin.site-editor.show', ['page' => 'community', 'community_section' => 'rsvp']),
-    ];
+    $showPosts = $communitySection === 'post' && $communityPostForm;
+    $sections = ['post' => 'Posts', 'members' => 'Members', 'rsvp' => 'RSVP List'];
+    if ($showPosts) {
+        $posts = $communityPostForm['posts'];
+        $comments = $communityPostForm['comments'];
+        $timezone = $communityPostForm['timezone'];
+        $zoneLabel = $timezone === 'America/Panama' ? 'hora de Panamá' : $timezone;
+        $states = ['published' => 'Publicado', 'scheduled' => 'Programado', 'draft' => 'Borrador', 'archived' => 'Archivado'];
+        $counts = $posts->countBy('status.value');
+        $scheduled = $posts->where('status', \App\Enums\EditorialStatus::Scheduled)->sortBy('scheduled_at');
+    }
 @endphp
 
-<div class="community-cms" data-community-cms>
-    <nav class="community-cms-tabs" aria-label="Community CMS sections">
-        <a @class(['is-active' => $communitySection === 'post']) href="{{ $communityUrls['post'] }}" @if ($communitySection === 'post') aria-current="page" @endif>Post</a>
-        <a @class(['is-active' => $communitySection === 'members']) href="{{ $communityUrls['members'] }}" @if ($communitySection === 'members') aria-current="page" @endif>Members</a>
-        <a @class(['is-active' => $communitySection === 'rsvp']) href="{{ $communityUrls['rsvp'] }}" @if ($communitySection === 'rsvp') aria-current="page" @endif>RSVP List</a>
-    </nav>
-
-    @if ($communitySection === 'post' && $communityPostForm)
-        @php
-            $posts = $communityPostForm['posts'];
-            $comments = $communityPostForm['comments'];
-            $timezone = $communityPostForm['timezone'];
-            $newBody = \App\Support\CommunityPostContent::sanitize((string) old('body', ''));
-        @endphp
-
-        <section class="community-cms-section community-posts-cms" data-community-panel="post">
-            <div class="admin-page-heading">
-                <div>
-                    <p class="admin-kicker">Community / Post</p>
-                    <h1>Royal Posts</h1>
-                    <p>El feed usa exactamente el mismo contenido que la página pública de Royal.</p>
-                </div>
-                <div class="admin-actions">
-                    <button class="admin-button admin-button-primary" type="button" data-community-post-modal-open>+ New Post</button>
-                    <a class="admin-button admin-button-ghost" href="{{ $publicUrl }}" target="_blank" rel="noreferrer">Open Royal</a>
+<div data-community-cms>
+    <div class="cms-manager community-manager">
+        @include('admin.merch.icons')
+        @if ($showPosts)
+            <div class="mm-between mm-heading">
+                <h1>Royal Posts</h1>
+                <div class="mm-actions">
+                    <button class="mm-btn" type="button" aria-haspopup="dialog" aria-controls="royal-preview">
+                        <svg aria-hidden="true"><use href="#merch-eye"/></svg> Vista previa
+                    </button>
+                    <button class="mm-btn primary" type="button" aria-haspopup="dialog" aria-controls="post-new" data-community-post-modal-open>
+                        <svg aria-hidden="true"><use href="#merch-plus"/></svg> Nuevo post
+                    </button>
                 </div>
             </div>
+        @endif
 
-            <section class="admin-panel community-live-preview" aria-labelledby="community-live-preview-title">
-                <div class="site-editor-preview-toolbar">
-                    <div>
-                        <p class="admin-kicker">Royal live view</p>
-                        <h2 id="community-live-preview-title">Public Royal tab</h2>
-                        <span>Posts publicados se muestran desde la misma base de datos.</span>
-                    </div>
-                    <div class="admin-actions">
-                        <span class="admin-status-pill admin-status-success">Synced</span>
-                        <button class="admin-button admin-button-soft" type="button" data-community-preview-refresh>Refresh</button>
-                    </div>
-                </div>
-                <div class="site-editor-browser-frame">
-                    <iframe
-                        title="Royal public tab"
-                        src="{{ $publicUrl }}"
-                        data-community-live-preview
-                        loading="eager"
-                    ></iframe>
-                </div>
-            </section>
+        <nav class="mm-tabs" aria-label="Community">
+            @foreach ($sections as $section => $label)
+                <a href="{{ route('admin.site-editor.show', ['page' => 'community', 'community_section' => $section]) }}"
+                    @if ($communitySection === $section) aria-current="page" @endif>
+                    @if ($section === 'post')
+                        <svg aria-hidden="true"><use href="#merch-layout-grid"/></svg>
+                    @elseif ($section === 'members')
+                        <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 3a4 4 0 0 1 0 8m2 3a5 5 0 0 1 4 5v2"/></svg>
+                    @else
+                        <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-12 5 2 2 4-4"/></svg>
+                    @endif
+                    <span>{{ $label }}</span>
+                    @if ($showPosts && $section === 'post')<span class="mm-count">{{ $posts->count() }}</span>@endif
+                </a>
+            @endforeach
+        </nav>
 
-            <section class="community-manage-section" id="community-manage-posts">
-                <div class="admin-section-head">
-                    <div>
-                        <p class="admin-kicker">Posts</p>
-                        <h2>Manage posts</h2>
-                        <p class="admin-panel-copy">Edita, programa, guarda drafts o elimina publicaciones.</p>
-                    </div>
-                    <span class="admin-status-pill admin-status-info">{{ $posts->count() }} total</span>
-                </div>
+        @if ($showPosts)
+            <div class="mm-layout" data-community-panel="post">
+                <section id="community-manage-posts" aria-label="Publicaciones">
+                    @if ($posts->isNotEmpty())
+                        <div class="mm-tools">
+                            <label class="mm-search">
+                                <svg aria-hidden="true"><use href="#merch-search"/></svg>
+                                <input type="search" aria-label="Buscar por título" placeholder="Buscar por título" data-post-search>
+                            </label>
+                            <select aria-label="Estado del post" data-post-state>
+                                <option value="">Todos los estados</option>
+                                @foreach ($states as $key => $state)
+                                    @if ($counts->has($key))
+                                        <option value="{{ $key }}">{{ $state }} ({{ $counts[$key] }})</option>
+                                    @endif
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="mm-grid">
+                            @foreach ($posts as $post)
+                                @php
+                                    $coverId = (int) data_get($post->metadata, 'image_asset_id');
+                                    $cover = $post->mediaAssets->firstWhere('id', $coverId)
+                                        ?? $post->mediaAssets->firstWhere('pivot.role', 'cover');
+                                    $attachments = $post->mediaAssets->where('pivot.role', 'attachment');
+                                    $legacyImage = data_get($post->metadata, 'image_url');
+                                    $image = $cover?->publicUrl()
+                                        ?? $attachments->firstWhere('type', \App\Enums\MediaAssetType::Image)?->publicUrl()
+                                        ?? $post->mediaAssets->firstWhere('pivot.role', 'video_thumbnail')?->publicUrl()
+                                        ?? (is_string($legacyImage) && \Illuminate\Support\Str::isUrl($legacyImage, ['http', 'https']) ? $legacyImage : null);
+                                    $publishedOn = data_get($post->metadata, 'published_on')
+                                        ?: ($post->published_at ?? $post->scheduled_at ?? $post->created_at)?->timezone($timezone)->toDateString();
+                                    $status = $post->status->value;
+                                    $views = $communityPostForm['video_views'][$post->id] ?? [];
+                                    $viewCount = array_sum(array_column($views, 'count'));
+                                @endphp
+                                <button class="mm-tile" type="button" aria-haspopup="dialog" aria-controls="post-{{ $post->id }}"
+                                    data-post-status="{{ $status }}">
+                                    <span class="post-art">
+                                        @if ($image)
+                                            <img src="{{ $image }}" alt="" loading="lazy" referrerpolicy="no-referrer">
+                                        @else
+                                            <span class="post-excerpt">{{ \Illuminate\Support\Str::limit(html_entity_decode(strip_tags((string) $post->body)), 130) }}</span>
+                                        @endif
+                                    </span>
+                                    <span class="mm-tag">{{ $states[$status] }}</span>
+                                    <span class="mm-pen"><svg aria-hidden="true"><use href="#merch-pencil"/></svg></span>
+                                    <span class="mm-info">
+                                        <strong data-post-title>{{ $post->title }}</strong>
+                                        <small>
+                                            @if ($status === 'scheduled' && $post->scheduled_at)
+                                                {{ $post->scheduled_at->timezone($timezone)->locale('es')->translatedFormat('j M Y · H:i') }}
+                                            @else
+                                                {{ \Illuminate\Support\Carbon::parse($publishedOn)->locale('es')->translatedFormat('j M Y') }}
+                                            @endif
+                                            @if ($views)
+                                                · {{ number_format($viewCount) }} {{ $viewCount === 1 ? 'vista' : 'vistas' }}
+                                            @endif
+                                        </small>
+                                    </span>
+                                </button>
+                                @include('admin.site-editor.partials.community-post-editor', ['entry' => $post])
+                            @endforeach
+                        </div>
+                        <div class="mm-panel" data-post-empty role="status" hidden>
+                            No hay posts que coincidan.
+                            <button class="mm-link" type="button" data-post-reset>Limpiar filtros</button>
+                        </div>
+                    @else
+                        <div class="mm-panel">
+                            <h2>Aún no hay posts</h2>
+                            <button class="mm-link" type="button" aria-haspopup="dialog" aria-controls="post-new">Crear el primer post →</button>
+                        </div>
+                    @endif
+                </section>
 
-                <div class="community-post-admin-list">
-                    @forelse ($posts as $post)
-                        @php
-                            $coverId = (int) data_get($post->metadata ?? [], 'image_asset_id');
-                            $cover = $post->mediaAssets->firstWhere('id', $coverId)
-                                ?? $post->mediaAssets->first(fn ($asset) => $asset->pivot?->role === 'cover');
-                            $attachments = $post->mediaAssets
-                                ->filter(fn ($asset) => $asset->pivot?->role === 'attachment')
-                                ->values();
-                            $mediaUrls = collect(data_get($post->metadata ?? [], 'media_items', []))->pluck('url')->filter()->implode("\n");
-                            $publishedOn = data_get($post->metadata ?? [], 'published_on')
-                                ?: ($post->published_at ?? $post->scheduled_at ?? $post->created_at)?->timezone($timezone)->toDateString();
-                            $scheduledAt = $post->scheduled_at?->timezone($timezone)->format('Y-m-d\TH:i');
-                            $commentsEnabled = (bool) data_get($post->metadata ?? [], 'comments_enabled', true);
-                        @endphp
-                        <details class="admin-panel community-post-admin-card" @if ((string) request('edit') === (string) $post->id) open @endif>
-                            <summary>
-                                <div>
-                                    <strong>{{ $post->title }}</strong>
-                                    <span>{{ $publishedOn }} · {{ $post->status->value }}</span>
-                                    @foreach ($communityPostForm['video_views'][$post->id] ?? [] as $video)
-                                        <span class="community-admin-video-views" title="{{ $video['label'] }}">
-                                            @if ($loop->count > 1)Video {{ $loop->iteration }} · @endif
-                                            {{ number_format($video['count']) }} {{ $video['count'] === 1 ? 'vista' : 'vistas' }}
-                                            @if ($loop->count > 1) · {{ $video['label'] }}@endif
-                                        </span>
-                                    @endforeach
-                                </div>
-                                <span @class([
-                                    'admin-status-pill',
-                                    'admin-status-success' => $post->status->value === 'published',
-                                    'admin-status-info' => $post->status->value === 'scheduled',
-                                    'admin-status-warning' => $post->status->value === 'draft',
-                                ])>{{ $post->status->value }}</span>
-                            </summary>
-
-                            <form
-                                class="community-post-form"
-                                method="POST"
-                                action="{{ route('admin.site-editor.community-posts.update', $post) }}"
-                                enctype="multipart/form-data"
-                                data-community-post-form
-                            >
-                                @csrf
-                                @method('PATCH')
-
-                                <div class="community-post-form-grid">
-                                    <label><span>Title</span><input name="title" type="text" maxlength="160" value="{{ $post->title }}" required></label>
-                                    <label><span>Post date</span><input name="published_on" type="date" value="{{ $publishedOn }}" required></label>
-                                    <label><span>Replace cover</span><input name="cover_image" type="file" accept="image/avif,image/jpeg,image/png,image/webp"></label>
-                                    <label>
-                                        <span>Add photos or videos</span>
-                                        <input
-                                            name="attachments[]"
-                                            type="file"
-                                            accept="image/avif,image/gif,image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm"
-                                            data-community-attachments
-                                            data-max-video-bytes="{{ config('media.types.'.\App\Enums\MediaAssetType::Video->value.'.max_bytes') }}"
-                                            multiple
-                                        >
-                                        <small>Up to 12 files total. Videos: 1 GB maximum each. Stored on this server.</small>
-                                    </label>
-                                    <label><span>Schedule for</span><input name="scheduled_at" type="datetime-local" value="{{ $scheduledAt }}"></label>
-                                </div>
-
-                                @if ($cover?->publicUrl())
-                                    <div class="community-current-cover">
-                                        <img src="{{ $cover->publicUrl() }}" alt="Current cover for {{ $post->title }}">
-                                        <label class="admin-checkbox">
-                                            <input name="remove_cover" type="hidden" value="0">
-                                            <input name="remove_cover" type="checkbox" value="1">
-                                            <span>Remove cover</span>
-                                        </label>
-                                    </div>
-                                @endif
-
-                                @if ($attachments->isNotEmpty())
-                                    <div class="community-current-attachments" aria-label="Current post attachments">
-                                        @foreach ($attachments as $attachment)
-                                            @php($attachmentUrl = $attachment->publicUrl())
-                                            <label class="community-current-attachment">
-                                                @if ($attachmentUrl && $attachment->type === \App\Enums\MediaAssetType::Image)
-                                                    <img src="{{ $attachmentUrl }}" alt="{{ $attachment->alt_text ?: $post->title }}">
-                                                @elseif ($attachmentUrl && $attachment->type === \App\Enums\MediaAssetType::Video)
-                                                    <video controls preload="metadata">
-                                                        <source src="{{ $attachmentUrl }}" type="{{ $attachment->mime_type }}">
-                                                    </video>
-                                                @endif
-                                                <span title="{{ $attachment->original_filename }}">{{ $attachment->original_filename }}</span>
-                                                <span class="admin-checkbox">
-                                                    <input name="remove_attachment_ids[]" type="checkbox" value="{{ $attachment->id }}">
-                                                    <span>Remove</span>
-                                                </span>
-                                            </label>
-                                        @endforeach
-                                    </div>
-                                @endif
-
-                                @include('admin.site-editor.partials.community-rich-editor', [
-                                    'bodyHtml' => \App\Support\CommunityPostContent::sanitize((string) $post->body),
-                                    'editorId' => 'community-body-'.$post->id,
-                                ])
-
-                                <label class="community-media-urls">
-                                    <span>Images, video, audio, embeds and links</span>
-                                    <textarea name="media_urls" rows="5">{{ $mediaUrls }}</textarea>
-                                    <small>One URL per line.</small>
-                                </label>
-
-                                <label class="admin-checkbox community-comments-toggle">
-                                    <input name="comments_enabled" type="hidden" value="0">
-                                    <input name="comments_enabled" type="checkbox" value="1" @checked($commentsEnabled)>
-                                    <span>Allow comments with login</span>
-                                </label>
-
-                                <div class="community-post-submit-row">
-                                    <button class="admin-button admin-button-soft" name="action" value="draft" type="submit">Save draft</button>
-                                    <button class="admin-button admin-button-warning" name="action" value="schedule" type="submit">Schedule</button>
-                                    <button class="admin-button admin-button-primary" name="action" value="publish" type="submit">Publish now</button>
-                                </div>
-                            </form>
-
-                            <form method="POST" action="{{ route('admin.site-editor.community-posts.destroy', $post) }}" onsubmit="return confirm('Delete this post and all its interactions?')">
-                                @csrf
-                                @method('DELETE')
-                                <button class="admin-button admin-button-danger" type="submit">Delete post</button>
-                            </form>
-                        </details>
-                    @empty
-                        <div class="admin-empty-state">No posts yet. Create the first one with New Post.</div>
-                    @endforelse
-                </div>
-            </section>
-
-            <details class="admin-panel community-secondary-panel">
-                <summary>
-                    <span>Comment moderation</span>
-                    <span class="admin-status-pill admin-status-info">{{ $comments->count() }}</span>
-                </summary>
-                <div class="community-comment-admin-list">
-                    @forelse ($comments as $comment)
-                        <article @class(['is-removed' => $comment->status !== 'visible'])>
-                            <div>
-                                <strong>{{ $comment->user?->name ?? $comment->user?->username ?? 'User' }}</strong>
-                                <span>{{ $comment->user?->email }} · {{ $comment->created_at?->timezone($timezone)->format('M j, Y g:i A') }}</span>
-                                <p>{{ $comment->body }}</p>
-                                <small>{{ $comment->post_key }} · {{ $comment->status }}</small>
+                <aside class="mm-stack">
+                    <section class="mm-panel">
+                        <div class="mm-between"><h2>Programados</h2><span class="mm-count">{{ $scheduled->count() }}</span></div>
+                        @forelse ($scheduled->take(3) as $upcoming)
+                            @php($date = $upcoming->scheduled_at?->timezone($timezone)->locale('es'))
+                            <button type="button" class="mm-mini" aria-haspopup="dialog" aria-controls="post-{{ $upcoming->id }}">
+                                <span class="post-calendar">{{ $date?->translatedFormat('M') }}<b>{{ $date?->day }}</b></span>
+                                <span><b>{{ $upcoming->title }}</b><small>{{ $date?->format('H:i') }} · {{ $zoneLabel }}</small></span>
+                                <svg aria-hidden="true"><use href="#merch-chevron-right"/></svg>
+                            </button>
+                        @empty
+                            <p>Sin publicaciones programadas.</p>
+                        @endforelse
+                        @if ($scheduled->count() > 3)
+                            <button type="button" class="mm-link" data-post-scheduled>Ver todos los programados →</button>
+                        @endif
+                    </section>
+                    <section class="mm-panel">
+                        <div class="mm-between"><h2>Comentarios</h2><span class="mm-count">{{ $comments->count() }}</span></div>
+                        @forelse ($comments->where('status', 'visible')->take(2) as $comment)
+                            <div class="post-comment">
+                                <b>{{ $comment->user?->name ?? $comment->user?->username ?? 'Usuario' }}</b>
+                                <p>{{ \Illuminate\Support\Str::limit($comment->body, 90) }}</p>
                             </div>
-                            <div class="admin-actions">
-                                @if ($comment->status === 'visible')
-                                    <form method="POST" action="{{ route('admin.site-editor.community-comments.moderate', $comment) }}">
-                                        @csrf
-                                        @method('PATCH')
-                                        <input name="action" type="hidden" value="hide">
-                                        <button class="admin-button admin-button-warning" type="submit">Hide</button>
-                                    </form>
-                                @endif
-                                <form method="POST" action="{{ route('admin.site-editor.community-comments.moderate', $comment) }}" onsubmit="return confirm('Delete this comment permanently?')">
-                                    @csrf
-                                    @method('PATCH')
-                                    <input name="action" type="hidden" value="delete">
-                                    <button class="admin-button admin-button-danger" type="submit">Delete</button>
-                                </form>
-                            </div>
-                        </article>
-                    @empty
-                        <div class="admin-empty-state">No comments yet.</div>
-                    @endforelse
-                </div>
-            </details>
-
-            @if ($pageSettings && $pageSettingsForm)
-                <details class="admin-panel community-secondary-panel">
-                    <summary><span>Royal page settings and SEO</span></summary>
-                    @include('admin.site-editor.page-settings')
-                </details>
-            @endif
-        </section>
-
-        <dialog
-            class="community-post-modal"
-            data-community-post-modal
-            data-open-on-load="{{ $errors->any() && old('post_form') === 'new' ? 'true' : 'false' }}"
-            aria-labelledby="community-new-post-title"
-        >
-            <div class="community-post-modal-card">
-                <div class="community-post-modal-head">
-                    <div>
-                        <p class="admin-kicker">New Post</p>
-                        <h2 id="community-new-post-title">Create a Royal post</h2>
-                    </div>
-                    <button type="button" class="community-post-modal-close" data-community-post-modal-close aria-label="Close new post modal">×</button>
-                </div>
-
-                <form
-                    class="community-post-form"
-                    method="POST"
-                    action="{{ route('admin.site-editor.community-posts.store') }}"
-                    enctype="multipart/form-data"
-                    data-community-post-form
-                >
-                    @csrf
-                    <input name="post_form" type="hidden" value="new">
-
-                    <div class="community-post-form-grid">
-                        <label>
-                            <span>Title</span>
-                            <input name="title" type="text" maxlength="160" value="{{ old('title') }}" required>
-                        </label>
-                        <label>
-                            <span>Post date</span>
-                            <input name="published_on" type="date" value="{{ old('published_on', now($timezone)->toDateString()) }}" required>
-                        </label>
-                        <label>
-                            <span>Cover image (optional)</span>
-                            <input name="cover_image" type="file" accept="image/avif,image/jpeg,image/png,image/webp">
-                        </label>
-                        <label>
-                            <span>Photos or videos (optional)</span>
-                            <input
-                                name="attachments[]"
-                                type="file"
-                                accept="image/avif,image/gif,image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm"
-                                data-community-attachments
-                                data-max-video-bytes="{{ config('media.types.'.\App\Enums\MediaAssetType::Video->value.'.max_bytes') }}"
-                                multiple
-                            >
-                            <small>Up to 12 files. Videos: 1 GB maximum each. Stored on this server.</small>
-                        </label>
-                        <label>
-                            <span>Schedule for</span>
-                            <input name="scheduled_at" type="datetime-local" value="{{ old('scheduled_at') }}">
-                        </label>
-                    </div>
-
-                    @include('admin.site-editor.partials.community-rich-editor', [
-                        'bodyHtml' => $newBody,
-                        'editorId' => 'community-new-body',
-                    ])
-
-                    <label class="community-media-urls">
-                        <span>Images, video, audio, embeds and links</span>
-                        <textarea name="media_urls" rows="4" placeholder="One URL per line">{{ old('media_urls') }}</textarea>
-                    </label>
-
-                    <label class="admin-checkbox community-comments-toggle">
-                        <input name="comments_enabled" type="hidden" value="0">
-                        <input name="comments_enabled" type="checkbox" value="1" @checked(old('comments_enabled', '1') === '1')>
-                        <span>Allow comments with login</span>
-                    </label>
-
-                    <div class="community-post-submit-row">
-                        <button class="admin-button admin-button-soft" name="action" value="draft" type="submit">Save draft</button>
-                        <button class="admin-button admin-button-warning" name="action" value="schedule" type="submit">Schedule</button>
-                        <button class="admin-button admin-button-primary" name="action" value="publish" type="submit">Publish now</button>
-                    </div>
-                </form>
+                        @empty
+                            <p>Sin comentarios visibles.</p>
+                        @endforelse
+                        @if ($comments->isNotEmpty())
+                            <button type="button" class="mm-link" aria-haspopup="dialog" aria-controls="post-comments">Moderar comentarios →</button>
+                        @endif
+                    </section>
+                    <section class="mm-panel">
+                        <div class="mm-between">
+                            <h2>Royal Pass</h2>
+                            <a class="mm-link" href="{{ $publicUrl }}" target="_blank" rel="noreferrer">Abrir Royal ↗</a>
+                        </div>
+                        @if ($pageSettings && $pageSettingsForm)
+                            <button class="mm-mini" type="button" aria-haspopup="dialog" aria-controls="royal-settings">
+                                <svg aria-hidden="true"><use href="#merch-pencil"/></svg>
+                                <span>Ajustes de la página y SEO</span>
+                                <svg aria-hidden="true"><use href="#merch-chevron-right"/></svg>
+                            </button>
+                        @endif
+                    </section>
+                </aside>
             </div>
-        </dialog>
-    @elseif ($communitySection === 'members' && $communityMembers)
+
+            @include('admin.site-editor.partials.community-post-editor', ['entry' => null])
+            @include('admin.site-editor.partials.community-post-tools')
+        @endif
+    </div>
+
+    @if ($communitySection === 'members' && $communityMembers)
         <section class="community-cms-section" data-community-panel="members">
             @include('admin.site-editor.partials.community-members', ['communityMembers' => $communityMembers])
         </section>

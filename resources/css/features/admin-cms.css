@@ -2269,156 +2269,12 @@ body.admin-cms-body[data-theme="royal"] {
     text-transform: uppercase;
 }
 
-.community-posts-cms,
-.community-cms,
 .community-cms-section,
-.community-manage-section,
-.community-post-admin-list,
 .community-comment-admin-list,
 .community-post-form,
 .community-rich-field {
     display: grid;
     gap: 1rem;
-}
-
-.community-cms-tabs {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.75rem;
-}
-
-.community-cms-tabs a {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 3rem;
-    padding: 0.75rem 1rem;
-    border: 1px solid transparent;
-    border-radius: 0.625rem;
-    background: #f3e3d4;
-    color: #121417;
-    font-size: 0.9375rem;
-    font-weight: 500;
-    transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
-}
-
-.community-cms-tabs a:hover,
-.community-cms-tabs a:focus-visible {
-    border-color: color-mix(in srgb, var(--community-accent) 48%, transparent);
-    box-shadow: 0 0.5rem 1.25rem rgba(17, 24, 39, 0.08);
-    transform: translateY(-1px);
-}
-
-.community-cms-tabs a.is-active {
-    border-color: var(--community-accent);
-    background: var(--community-accent);
-    color: #fff;
-    box-shadow: 0 0.5rem 1.25rem color-mix(in srgb, var(--community-accent) 24%, transparent);
-}
-
-.community-live-preview {
-    gap: 1rem;
-}
-
-.community-live-preview .site-editor-browser-frame,
-.community-live-preview .site-editor-browser-frame iframe {
-    min-height: 46rem;
-    height: min(72vh, 60rem);
-}
-
-.community-secondary-panel {
-    padding: 0;
-    overflow: hidden;
-}
-
-.community-secondary-panel > summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 3.5rem;
-    padding: 1rem 1.25rem;
-    color: var(--text-primary);
-    cursor: pointer;
-    font-size: 0.875rem;
-    font-weight: 850;
-    list-style: none;
-}
-
-.community-secondary-panel > summary::-webkit-details-marker {
-    display: none;
-}
-
-.community-secondary-panel[open] > summary {
-    border-bottom: 1px solid var(--border-default);
-    background: var(--community-soft);
-}
-
-.community-secondary-panel > :not(summary) {
-    margin: 1.25rem;
-}
-
-.community-secondary-panel > .page-settings-editor {
-    border: 0;
-    box-shadow: none;
-}
-
-.community-post-modal {
-    inset: 0;
-    width: min(62rem, calc(100vw - 2rem));
-    max-width: none;
-    max-height: calc(100dvh - 2rem);
-    margin: auto;
-    padding: 0;
-    overflow: hidden;
-    border: 0;
-    border-radius: 1rem;
-    background: transparent;
-    box-shadow: var(--shadow-modal);
-}
-
-.community-post-modal::backdrop {
-    background: rgba(17, 24, 39, 0.66);
-    backdrop-filter: blur(3px);
-}
-
-.community-post-modal-card {
-    max-height: calc(100dvh - 2rem);
-    padding: 1.5rem;
-    overflow-y: auto;
-    background: var(--bg-surface);
-}
-
-.community-post-modal-head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    padding-bottom: 1rem;
-    border-bottom: 1px solid var(--border-default);
-    gap: 1rem;
-}
-
-.community-post-modal-head h2 {
-    margin: 0.2rem 0 0;
-    color: var(--text-primary);
-    font-size: 1.375rem;
-}
-
-.community-post-modal-close {
-    display: inline-grid;
-    width: 2.75rem;
-    height: 2.75rem;
-    place-items: center;
-    border: 1px solid var(--border-default);
-    border-radius: 50%;
-    background: var(--bg-subtle);
-    color: var(--text-primary);
-    cursor: pointer;
-    font-size: 1.5rem;
-    line-height: 1;
-}
-
-.community-post-modal .community-post-form {
-    margin-top: 1.25rem;
 }
 
 .community-directory-panel {
@@ -2556,49 +2412,6 @@ body.admin-cms-body[data-theme="royal"] {
     font-size: 0.75rem;
 }
 
-.community-post-form-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1rem;
-}
-
-.community-post-form-grid label,
-.community-media-urls {
-    display: grid;
-    min-width: 0;
-    align-content: start;
-    gap: 0.375rem;
-}
-
-.community-post-form-grid label > span,
-.community-media-urls > span,
-.community-rich-field > span {
-    color: var(--text-primary);
-    font-size: 0.75rem;
-    font-weight: 800;
-}
-
-.community-post-form-grid input,
-.community-media-urls textarea {
-    width: 100%;
-    min-height: 2.75rem;
-    padding: 0.625rem 0.75rem;
-    border: 1px solid var(--border-default);
-    border-radius: var(--radius-md);
-    background: var(--bg-surface);
-    color: var(--text-primary);
-}
-
-.community-media-urls textarea {
-    resize: vertical;
-}
-
-.community-media-urls small,
-.community-post-form-grid small {
-    color: var(--text-secondary);
-    font-size: 0.6875rem;
-}
-
 .community-rich-field {
     gap: 0.375rem;
 }
@@ -2633,7 +2446,7 @@ body.admin-cms-body[data-theme="royal"] {
 }
 
 .community-rich-editor {
-    min-height: 14rem;
+    min-height: 8rem;
     padding: 1rem;
     overflow-wrap: anywhere;
     border: 1px solid var(--border-default);
@@ -2654,80 +2467,6 @@ body.admin-cms-body[data-theme="royal"] {
     color: var(--text-disabled);
     content: attr(data-placeholder);
     pointer-events: none;
-}
-
-.community-comments-toggle {
-    width: fit-content;
-}
-
-.community-post-submit-row {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    padding-top: 1rem;
-    border-top: 1px solid var(--border-default);
-    gap: 0.5rem;
-}
-
-.community-post-admin-card {
-    padding: 0;
-    overflow: hidden;
-}
-
-.community-post-admin-card > summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 1rem 1.25rem;
-    cursor: pointer;
-    gap: 1rem;
-    list-style: none;
-}
-
-.community-post-admin-card > summary::-webkit-details-marker {
-    display: none;
-}
-
-.community-post-admin-card > summary > div {
-    display: grid;
-    min-width: 0;
-    gap: 0.25rem;
-}
-
-.community-post-admin-card > summary strong {
-    overflow: hidden;
-    font-size: 0.875rem;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.community-post-admin-card > summary span {
-    color: var(--text-secondary);
-    font-size: 0.6875rem;
-}
-
-.community-post-admin-card > summary .community-admin-video-views {
-    overflow: hidden;
-    color: var(--text-primary);
-    font-size: 0.8125rem;
-    font-weight: 600;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.community-post-admin-card[open] > summary {
-    border-bottom: 1px solid var(--border-default);
-    background: var(--community-soft);
-}
-
-.community-post-admin-card > form {
-    margin: 1.25rem;
-}
-
-.community-post-admin-card > form:last-child {
-    margin-top: 0;
-    padding-top: 1rem;
-    border-top: 1px solid var(--border-default);
 }
 
 .community-current-cover {
@@ -3749,10 +3488,6 @@ body.admin-cms-body[data-theme="royal"] {
         grid-template-columns: 1fr;
     }
 
-    .community-post-form-grid {
-        grid-template-columns: 1fr;
-    }
-
     .community-directory-filters {
         grid-template-columns: 1fr;
     }
@@ -3778,11 +3513,7 @@ body.admin-cms-body[data-theme="royal"] {
         flex-direction: column;
     }
 
-    .community-post-submit-row .admin-button,
-    .community-directory-filters .admin-button,
-    .community-comment-admin-list .admin-actions,
-    .community-comment-admin-list .admin-actions form,
-    .community-comment-admin-list .admin-actions button {
+    .community-directory-filters .admin-button {
         width: 100%;
     }
 
@@ -3790,8 +3521,6 @@ body.admin-cms-body[data-theme="royal"] {
         grid-template-columns: 1fr;
     }
 
-    .community-live-preview .site-editor-browser-frame,
-    .community-live-preview .site-editor-browser-frame iframe,
     .site-editor-browser-frame,
     .site-editor-browser-frame iframe {
         min-height: 34rem;
@@ -3813,26 +3542,6 @@ body.admin-cms-body[data-theme="royal"] {
 }
 
 @media (max-width: 560px) {
-    .community-cms-tabs {
-        gap: 0.5rem;
-    }
-
-    .community-cms-tabs a {
-        min-height: 2.75rem;
-        padding-inline: 0.5rem;
-        font-size: 0.8125rem;
-    }
-
-    .community-post-modal {
-        width: calc(100vw - 1rem);
-        max-height: calc(100dvh - 1rem);
-    }
-
-    .community-post-modal-card {
-        max-height: calc(100dvh - 1rem);
-        padding: 1rem;
-    }
-
     .community-pagination {
         justify-content: space-between;
         gap: 0.5rem;

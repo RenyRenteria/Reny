@@ -1,6 +1,8 @@
 @php
-    $field = fn (string $key): string => (string) old($key, $pageSettings[$key] ?? '');
-    $coverAssetId = (string) old('cover_asset_id', $pageSettings['cover_asset_id'] ?? '');
+    $field = fn (string $key): string => (string) (old('post_form')
+        ? ($pageSettings[$key] ?? '')
+        : old($key, $pageSettings[$key] ?? ''));
+    $coverAssetId = $field('cover_asset_id');
 @endphp
 
 <section class="admin-panel page-settings-editor" aria-labelledby="page-settings-title">

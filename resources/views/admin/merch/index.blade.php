@@ -2,14 +2,14 @@
 @section('title', 'Gestor de merch')
 @section('admin_section', 'store')
 @section('head')
-    @vite(['resources/css/merch-manager.css', 'resources/js/merch-manager.js'])
+    @vite(['resources/css/cms-manager.css', 'resources/js/merch-manager.js'])
 @endsection
 @section('content')
 @php
     $tab = request('tab') === 'cover' ? 'cover' : 'catalog';
     $dirty = $cover !== $liveCover || $pieces->all() !== $published->all();
 @endphp
-<section class="merch-manager">
+<section class="cms-manager merch-manager">
     <div class="mm-between mm-heading">
         <h1>Gestor de merch</h1>
         <div class="mm-actions">
