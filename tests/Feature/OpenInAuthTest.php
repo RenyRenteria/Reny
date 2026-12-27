@@ -162,7 +162,7 @@ class OpenInAuthTest extends TestCase
         $this->assertSame(1, substr_count($response->getContent(), 'auth-success-box'));
     }
 
-    public function test_expired_user_keeps_account_but_sees_reactivation_state(): void
+    public function test_expired_user_keeps_account_without_a_subscription(): void
     {
         $user = User::factory()->expiredRoyal()->create([
             'name' => 'Expired Member',
@@ -173,7 +173,7 @@ class OpenInAuthTest extends TestCase
             ->assertOk()
             ->assertSee('Expired Member')
             ->assertSee('ROYAL EXPIRED')
-            ->assertSee('Reactivate subscription');
+            ->assertDontSee('Reactivate subscription');
     }
 
     public function test_protected_route_preserves_intended_redirect_after_login(): void

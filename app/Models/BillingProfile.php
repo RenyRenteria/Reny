@@ -32,6 +32,16 @@ class BillingProfile extends Model
         ];
     }
 
+    public function hasPaypalSubscription(): bool
+    {
+        return $this->provider === 'paypal' && filled($this->provider_subscription_id);
+    }
+
+    public function canPause(): bool
+    {
+        return $this->hasPaypalSubscription() && in_array($this->status, ['active', 'past_due'], true);
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
