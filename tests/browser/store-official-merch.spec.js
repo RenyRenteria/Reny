@@ -5,12 +5,12 @@ test('shop and merch show all pieces and preserve focus and the player on return
         await page.goto(path);
         const collection = page.locator('.store-collection');
         const cards = collection.locator('.collection-card');
-        await expect(cards).toHaveCount(9);
-        await expect(collection.getByRole('link', { name: /^Comprar / })).toHaveCount(9);
+        await expect(cards).toHaveCount(8);
+        await expect(collection.getByRole('link', { name: /^Comprar / })).toHaveCount(8);
         await expect(page.locator('[data-buy="merch"]')).toHaveCount(0);
         await expect(cards.last()).toContainText('US$179');
-        await expect(collection.locator('[data-merch-sizes]')).toHaveCount(8);
-        await expect(collection.locator('[data-merch-product-note]')).toHaveText('Forro interior naranja');
+        await expect(collection.locator('[data-merch-sizes]')).toHaveCount(7);
+        await expect(collection.locator('[data-official-product="V3-J09"]')).toHaveCount(0);
         const width = page.viewportSize().width;
         const columns = await collection.locator('.store-collection-grid').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length);
         expect(columns).toBe(width <= 700 ? 2 : width <= 960 ? 3 : 4);
@@ -77,7 +77,7 @@ test('the real landing, shop and merch link to the same manual checkout', async 
         await page.goto(path);
         const collection = page.locator('#coleccion');
         await expect(collection).not.toContainText('Próximamente');
-        await expect(collection.getByRole('link', { name: /^Comprar / })).toHaveCount(9);
+        await expect(collection.getByRole('link', { name: /^Comprar / })).toHaveCount(8);
         await expect(collection.getByRole('link', { name: 'Comprar Dragon Wing Sneaker' })).toHaveAttribute('href', /\/store\/checkout\/merch-DRAGON-WING$/);
         await expect(collection.locator('[data-official-product="HOODIE-DRAGON-SOMBRA"] img')).toHaveAttribute('src', /hoodie-dragon-sombra-768\.webp$/);
         await expect(collection.getByRole('link', { name: 'Comprar Sudadera Dragón sombra' })).toHaveAttribute('href', /\/store\/checkout\/merch-HOODIE-DRAGON-SOMBRA$/);

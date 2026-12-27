@@ -15,7 +15,7 @@ class NewLandingTest extends TestCase
         @$document->loadHTML('<?xml encoding="utf-8" ?>'.$response->getContent());
         $xpath = new \DOMXPath($document);
         $pieces = $xpath->query('//article[@data-product-code and @data-product-code!="DRAGON-WING"]');
-        $this->assertSame(8, $pieces->length);
+        $this->assertSame(7, $pieces->length);
         $expected = [
             'V3-T07' => ['Camiseta Marfil vivo', 'US$40'],
             'V3-T02' => ['Camiseta Dragón sombra', 'US$40'],
@@ -23,7 +23,6 @@ class NewLandingTest extends TestCase
             'V3-H07' => ['Sudadera Marfil vivo', 'US$70'],
             'HOODIE-DRAGON-SOMBRA' => ['Sudadera Dragón sombra', 'US$70'],
             'H07' => ['Sudadera Reliquia', 'US$70'],
-            'V3-J09' => ['Chaqueta Ceniza', 'US$70'],
             'GORRA-DRAGON-GRIS' => ['Gorra Dragón gris', 'US$20'],
         ];
         foreach ($pieces as $piece) {
@@ -46,7 +45,7 @@ class NewLandingTest extends TestCase
             $this->assertNotEmpty($image->getAttribute('alt'));
         }
         $this->assertSame([], $expected);
-        $this->assertSame(9, $xpath->query('//a[@data-merch-enlarge]')->length);
+        $this->assertSame(8, $xpath->query('//a[@data-merch-enlarge]')->length);
         Http::assertNothingSent();
     }
 
@@ -81,7 +80,7 @@ class NewLandingTest extends TestCase
             $this->assertSame(route('contacto'), $xpath->evaluate('string(.//a[normalize-space(.)="Consultar"]/@href)', $dialog));
             $this->assertSame('#piece-'.$code, $xpath->evaluate('string(//a[@data-piece-dialog="details-'.$code.'"]/@href)'));
         }
-        $this->assertSame(9, $xpath->query('//section[@id="coleccion"]//ol/li/article[@data-product-code]')->length);
+        $this->assertSame(8, $xpath->query('//section[@id="coleccion"]//ol/li/article[@data-product-code]')->length);
         $this->assertSame(0, $xpath->query('//section[@id="coleccion"]//input[@name="dragon-size"]')->length);
         $this->assertSame(1, $xpath->query('//dialog[@id="dragon-dialog" and not(@open)]')->length);
         $this->assertSame(1, $xpath->query('//section[@id="coleccion"]//a[@data-dragon-details]')->length);
