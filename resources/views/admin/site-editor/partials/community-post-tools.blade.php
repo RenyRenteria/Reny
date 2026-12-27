@@ -1,6 +1,6 @@
 <dialog id="royal-preview" aria-labelledby="royal-preview-title">
     <div class="mm-bar mm-between">
-        <h2 id="royal-preview-title">Vista previa de Royal</h2>
+        <h2 id="royal-preview-title">Vista previa</h2>
         <div class="mm-actions">
             <button type="button" class="mm-link" data-community-preview-refresh>Actualizar</button>
             <button type="button" class="mm-btn" aria-label="Cerrar" data-community-close>×</button>

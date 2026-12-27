@@ -50,8 +50,10 @@
 .post-calendar b { display: block; font-size: 20px; line-height: 1.15; }
 .post-comment + .post-comment { padding-top: 12px; border-top: 1px solid var(--line); }
 .post-comment p { margin-top: 3px; }
-.community-manager #royal-preview { width: min(1250px, 96vw); }
-#royal-preview iframe { display: block; width: 100%; height: 75dvh; border: 0; }
+.community-manager #royal-preview { width: min(1250px, 96vw); height: 86dvh; }
+#royal-preview[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+#royal-preview .mm-actions { flex: none; }
+#royal-preview iframe { width: 100%; height: 100%; min-height: 0; border: 0; }
 .post-fields { padding: 20px 24px; }
 .post-fields label small { margin-top: 5px; font-weight: 500; }
 .post-fields .community-rich-field { gap: 0; }
@@ -65,9 +67,8 @@
 .community-manager dialog .post-editor-actions { top: auto; bottom: 0; }
 .community-manager:not(:has(.mm-layout)) { margin-bottom: 0; }
 @media(max-width:700px) {
-    .community-manager #royal-preview { width: 100vw; }
+    .community-manager #royal-preview { width: 100vw; height: 100dvh; }
     .community-manager .mm-tools .mm-search input { font-size: 12px; padding-right: 4px; }
-    #royal-preview iframe { height: calc(100dvh - 73px); }
     .post-fields { padding: 16px; }
     .post-fields .community-rich-toolbar button { padding-inline: 5px; }
     .post-fields .mm-pair { grid-template-columns: minmax(0,1fr); }
