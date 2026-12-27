@@ -7,6 +7,8 @@ use App\Models\MediaAsset;
 use App\Services\Media\RoyalVideoService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class PrepareRoyalVideoPreview implements ShouldQueue
 {
@@ -14,7 +16,8 @@ class PrepareRoyalVideoPreview implements ShouldQueue
 
     public int $tries = 3;
 
-    public int $timeout = 75;
+    // Include probing and decoding, below the 86s lock and 90s database retry.
+    public int $timeout = 84;
 
     public int $backoff = 60;
 
@@ -23,6 +26,14 @@ class PrepareRoyalVideoPreview implements ShouldQueue
         // Always durable and asynchronous, even if the app uses the sync driver.
         $this->onConnection('database');
         $this->afterCommit();
+    }
+
+    public function failed(?Throwable $exception): void
+    {
+        Log::error('Royal preview preparation exhausted its retries.', [
+            'video_id' => $this->videoId,
+            'exception' => $exception,
+        ]);
     }
 
     public function handle(RoyalVideoService $videos): void

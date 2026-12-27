@@ -380,7 +380,8 @@ class CommunityPostController extends Controller
                     'alt_text' => $type === MediaAssetType::Image->value
                         ? trim((string) $request->input('title'))
                         : null,
-                    'metadata' => ['source' => 'community_post_attachment', 'royal_video' => $type === MediaAssetType::Video->value],
+                    // The editorial transaction marks private videos as Royal when linked.
+                    'metadata' => ['source' => 'community_post_attachment'],
                 ], $typedFiles->all()));
             }
         } catch (MediaUploadException $exception) {

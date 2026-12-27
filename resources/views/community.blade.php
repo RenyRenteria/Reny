@@ -38,7 +38,7 @@
 
                 <header class="royal-library-heading">
                     <div><p>ROYAL PASS</p><h1>Más cerca de Reny</h1></div>
-                    <p>{{ $canUsePostActions ? 'Tu pase está activo. Disfruta los videos completos.' : 'Mira los primeros 15 segundos. Vive la historia completa con Royal Pass.' }}</p>
+                    <p>{{ $canUsePostActions ? 'Tu pase está activo. Disfruta los videos completos.' : 'Mira adelantos de hasta 15 segundos. Vive la historia completa con Royal Pass.' }}</p>
                 </header>
                 <div class="community-experience royal-library">
                     <section class="community-feed-panel" aria-label="Videos y publicaciones de Reny">
@@ -91,6 +91,9 @@
                                 @endforeach
                                 @if ($videos->isEmpty() && ! empty($post['image_url']))
                                     <img class="royal-post-cover" src="{{ $post['image_url'] }}" alt="{{ $post['image_alt'] }}" loading="lazy">
+                                @endif
+                                @if (! empty($post['previews_pending']))
+                                    <p class="royal-preview-pending" role="status">En preparación</p>
                                 @endif
                                 <header class="community-post-head">
                                     <div class="community-reny-avatar" aria-hidden="true"><span>R</span>@if ($post['avatar_url'] ?? null)<img src="{{ $post['avatar_url'] }}" alt="" data-community-post-avatar>@endif</div>

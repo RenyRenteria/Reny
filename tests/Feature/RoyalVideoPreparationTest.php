@@ -90,6 +90,17 @@ class RoyalVideoPreparationTest extends TestCase
         $this->assertSame(hash('sha256', $bytes), hash_file('sha256', $path));
     }
 
+    public function test_browser_recordings_without_duration_metadata_get_a_bounded_preview(): void
+    {
+        $source = Storage::disk('local')->path('recorded.webm');
+        (new Process(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=blue:s=160x90:r=25',
+            '-t', '6', '-c:v', 'libvpx', '-live', '1', $source]))->mustRun();
+        $video = $this->video(['path' => 'recorded.webm', 'mime_type' => 'video/webm', 'extension' => 'webm']);
+        $videos = app(RoyalVideoService::class);
+        $videos->preparePreview($video);
+        $this->assertSame(6, $videos->previewSeconds($video));
+    }
+
     public function test_backfill_continues_after_bad_file_and_skips_completed_previews(): void
     {
         $bad = $this->video(['path' => 'missing.mp4']);
