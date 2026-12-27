@@ -16,7 +16,8 @@ class ManualMerchCheckout
 {
     public function available(?array $piece = null): bool
     {
-        return config('manual_merch.enabled')
+        return ($piece['state'] ?? 'sale') === 'sale'
+            && config('manual_merch.enabled')
             && filled(config('services.paypal.client_id'))
             && filled(config('services.paypal.client_secret'))
             && $this->shipping($piece) !== null
@@ -116,6 +117,7 @@ class ManualMerchCheckout
             'amount_cents' => $subtotal + $shipping['amount_cents'],
             'expires_at' => now()->addMinutes(config('manual_merch.quote_minutes')),
             'snapshot' => [
+                'product_name' => $product['title'], 'base' => $product['yoycol_base_code'],
                 'flow_id' => $data['flow_id'] ?? 'default',
                 'address' => $data['address'], 'variant' => $data['variant_id'],
                 'quantity' => (int) $data['quantity'], 'unit_price_cents' => $product['amount_cents'],
@@ -166,9 +168,9 @@ class ManualMerchCheckout
         if (! $paypal || $products->count() !== 1) {
             throw ValidationException::withMessages(['product_keys' => 'Please buy this merch item separately using PayPal.']);
         }
-        $product = $products->first();
+        $product = (new OfficialMerch(MerchCatalog::published(lock: true)))->manualProduct($products->first()['source_id']);
         $quote = Checkout::whereKey($validated['manual_merch_quote_id'] ?? '')->lockForUpdate()->first();
-        if (! $this->available() || ! $quote || $quote->product_code !== $product['source_id']
+        if (! $product || ! $quote || $quote->product_code !== $product['source_id']
             || $quote->consumed_at || $quote->expires_at->isPast()
             || ! hash_equals($quote->session_hash, $this->sessionHash($request))) {
             throw ValidationException::withMessages(['shipping' => 'Please confirm your delivery details again before paying.']);
@@ -178,7 +180,9 @@ class ManualMerchCheckout
         if ((Cache::get($key)['id'] ?? null) !== $quote->id) {
             throw ValidationException::withMessages(['shipping' => 'La cotización cambió. Confirma el total otra vez.']);
         }
-        if ($snapshot['unit_price_cents'] !== $product['amount_cents']
+        if (($snapshot['product_name'] ?? $product['title']) !== $product['title']
+            || ($snapshot['base'] ?? null) !== $product['yoycol_base_code']
+            || $snapshot['unit_price_cents'] !== $product['amount_cents']
             || ! in_array($snapshot['variant'], $product['sizes'], true)
             || $snapshot['shipping'] !== $this->shippingFor($product, $snapshot['address']['country'], $snapshot['quantity'])) {
             throw ValidationException::withMessages(['shipping' => 'This product changed. Please confirm your total again.']);

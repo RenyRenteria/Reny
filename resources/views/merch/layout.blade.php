@@ -18,9 +18,9 @@
             <div class="piece-columns">
                 <section aria-labelledby="piece-title">
                     <a class="piece-photo" data-store-merch-image data-product-name="{{ $name }}"
-                       href="{{ $photo }}-1536.webp" aria-label="Ampliar foto de {{ $name }}">
-                        <img src="{{ $photo }}-768.webp" srcset="{{ $photo }}-768.webp 768w, {{ $photo }}-1536.webp 1536w"
-                             sizes="(max-width: 700px) 92vw, 570px" alt="{{ $name }}" width="1536" height="1024">
+                       href="{{ $large }}" aria-label="Ampliar foto de {{ $name }}">
+                        <img src="{{ $photo }}" @if($photo !== $large) srcset="{{ $photo }} 768w, {{ $large }} 1536w" @endif
+                             sizes="(max-width: 700px) 92vw, 570px" alt="{{ $alt }}" width="1536" height="1024">
                     </a>
                     @yield('gallery')
                     <div class="piece-line">

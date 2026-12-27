@@ -11,7 +11,7 @@
         <a href="{{ route('music') }}">Música</a>
     </nav>
     <div class="piece-line">
-        <h2 lang="en">Son of the Dragon</h2>
+        <h2 lang="en">{{ $merch->cover()['title'] }}</h2>
         <span>{{ $officialPieces->count() }} piezas</span>
     </div>
     @include('partials.official-merch-grid', ['previewPhotos' => false])

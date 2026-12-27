@@ -4,8 +4,10 @@ namespace Tests\Feature;
 
 use App\Models\ManualMerchCheckout;
 use App\Models\Order;
+use App\Models\PaypalRefundReview;
 use App\Models\User;
 use App\Models\YoycolProduct;
+use App\Services\Commerce\MerchCatalog;
 use App\Services\Commerce\OfficialMerch;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -289,9 +291,16 @@ class ManualMerchCheckoutTest extends TestCase
     {
         $id = $this->quote()->json('quote_id');
         $payload = [...$this->customer(), 'manual_merch_quote_id' => $id];
-        config(['official_merch.products.0.price' => 41]);
+        $actor = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $original = MerchCatalog::published();
+        MerchCatalog::change($actor, MerchCatalog::collection()->head_id, function ($catalog) {
+            $catalog['items'][0]['price_cents'] = 4100;
+
+            return $catalog;
+        }, publish: true);
         $this->postJson('/checkout/paypal/orders', $payload)->assertUnprocessable();
-        config(['official_merch.products.0.price' => 40, 'manual_merch.shipping_mode' => 'included']);
+        MerchCatalog::change($actor, MerchCatalog::collection()->head_id, fn () => $original, publish: true);
+        config(['manual_merch.shipping_mode' => 'included']);
         $this->postJson('/checkout/paypal/orders', $payload)->assertUnprocessable();
         config(['manual_merch.shipping_mode' => 'separate']);
         $this->travel(16)->minutes();
@@ -464,6 +473,102 @@ class ManualMerchCheckoutTest extends TestCase
         $this->get('/merch/dragon-wing')->assertOk()->assertDontSee('Consultar envío')
             ->assertSee('/store/checkout/merch-DRAGON-WING')->assertSee('Comprar');
         Http::assertNothingSent();
+    }
+
+    public function test_dispatch_uses_original_purchase_and_requires_separate_shipping_receipt_and_tracking(): void
+    {
+        config(['manual_merch.shipping_mode' => 'yoycol_standard']);
+        $this->fakePaypal('179.00');
+        $id = $this->postJson('/checkout/merch/DRAGON-WING/quote', [...$this->address(), 'variant_id' => 'US8'])->assertOk()
+            ->assertJsonPath('amount_cents', 17900)->json('quote_id');
+        $payload = [...$this->customer(), 'product_keys' => ['merch-DRAGON-WING'], 'manual_merch_quote_id' => $id];
+        $this->postJson('/checkout/paypal/orders', $payload)->assertOk();
+        $actor = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        MerchCatalog::change($actor, MerchCatalog::collection()->head_id, function ($catalog) {
+            $catalog['items'] = array_filter($catalog['items'], fn ($item) => $item['code'] !== 'DRAGON-WING');
+
+            return $catalog;
+        }, publish: true);
+        $this->postJson('/checkout/paypal', [...$payload, 'paypal_order_id' => 'PAYPAL-MANUAL'])->assertOk();
+        $this->actingAs($actor)->withSession(['admin_authenticated_at' => now()->timestamp]);
+        $order = Order::sole();
+        $url = route('admin.merch.advance', $order);
+        $requests = Http::recorded()->count();
+        $this->get(route('admin.manual-merch.orders', ['q' => 'MANUAL', 'stage' => 'shipping']))
+            ->assertSee('US8')->assertSee('Dragon Wing Sneaker')->assertSee('179.00');
+        $this->get(route('admin.manual-merch.orders', ['stage' => 'ready']))->assertDontSee('Dragon Wing Sneaker');
+        $this->postJson($url, ['from' => 'ready'])->assertUnprocessable();
+        $this->postJson($url, ['from' => 'shipping', 'amount' => '0'])->assertUnprocessable();
+        $this->postJson($url, ['from' => 'shipping', 'amount' => '15.25'])->assertRedirect();
+        $this->postJson($url, ['from' => 'verify', 'reference' => 'S-888'])->assertUnprocessable();
+        $this->postJson($url, ['from' => 'verify', 'reference' => 'S-888', 'verified' => true])->assertRedirect();
+        $this->postJson($url, ['from' => 'ready'])->assertRedirect();
+        $this->postJson($url, ['from' => 'ready'])->assertUnprocessable();
+        $this->postJson($url, ['from' => 'preparing'])->assertUnprocessable();
+        $this->postJson($url, ['from' => 'preparing', 'reference' => 'PA-123'])->assertRedirect();
+        $this->postJson($url, ['from' => 'sent'])->assertRedirect();
+        $this->get(route('admin.manual-merch.orders'))->assertSee('PA-123')->assertSee('S-888')->assertSee('15.25');
+        $this->assertSame('completed', $order->fresh()->status);
+        $this->assertSame(17900, $order->fresh()->amount_cents);
+        $this->assertSame(5, $order->dispatchEvents()->count());
+        $this->assertSame([$actor->id], $order->dispatchEvents->pluck('operator_id')->unique()->values()->all());
+        $this->assertDatabaseCount('yoycol_fulfillments', 0);
+        Http::assertSentCount($requests);
+    }
+
+    public function test_payment_problems_block_dispatch_even_after_preparation_or_shipping(): void
+    {
+        config(['manual_merch.shipping_mode' => 'included']);
+        $this->fakePaypal();
+        $payload = [...$this->customer(), 'manual_merch_quote_id' => $this->quote()->json('quote_id')];
+        $this->postJson('/checkout/paypal/orders', $payload)->assertOk();
+        $this->postJson('/checkout/paypal', [...$payload, 'paypal_order_id' => 'PAYPAL-MANUAL'])->assertOk();
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_ADMIN]))->withSession(['admin_authenticated_at' => now()->timestamp]);
+        $order = Order::sole();
+        $url = route('admin.merch.advance', $order);
+        foreach (['pending', 'payment_review', 'refunded'] as $status) {
+            $order->update(['status' => $status]);
+            $this->postJson($url, ['from' => 'ready'])->assertUnprocessable();
+        }
+        $order->update(['status' => 'completed']);
+        $this->postJson($url, ['from' => 'ready'])->assertRedirect();
+        $review = PaypalRefundReview::create([
+            'provider_capture_id' => $order->provider_capture_id, 'provider_refund_id' => 'R-1',
+            'amount_cents' => 1500, 'currency' => 'USD', 'refunded_at' => now(),
+        ]);
+        $ship = ['from' => 'preparing', 'reference' => 'PA-123'];
+        $this->postJson($url, $ship)->assertUnprocessable();
+        $review->update(['assigned_at' => now()]);
+        $this->postJson($url, $ship)->assertRedirect();
+        $order->update(['refund_amount_cents' => 10]);
+        $this->postJson($url, ['from' => 'sent'])->assertUnprocessable();
+        $this->get(route('admin.manual-merch.orders', ['stage' => 'blocked']))->assertSee('No despachar')->assertSee('PA-123');
+        $this->assertDatabaseCount('merch_dispatch_events', 2);
+    }
+
+    public function test_published_prices_are_paid_in_cents_and_removed_size_invalidates_existing_quote(): void
+    {
+        $actor = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $id = $this->quote()->json('quote_id');
+        MerchCatalog::change($actor, MerchCatalog::collection()->head_id, function ($catalog) {
+            $catalog['items'][0]['sizes'] = ['S'];
+
+            return $catalog;
+        }, publish: true);
+        $this->postJson('/checkout/paypal/orders', [...$this->customer(), 'manual_merch_quote_id' => $id])->assertUnprocessable();
+        $this->postJson('/checkout/merch/V3-T07/quote', $this->address())->assertUnprocessable();
+        Http::assertNothingSent();
+        MerchCatalog::change($actor, MerchCatalog::collection()->head_id, function ($catalog) {
+            $catalog['items'][0]['price_cents'] = 4015;
+
+            return $catalog;
+        }, publish: true);
+        $this->fakePaypal('80.30');
+        $quote = $this->quote(['variant_id' => 'S', 'quantity' => 2])->assertJsonPath('amount_cents', 8030);
+        $this->postJson('/checkout/paypal/orders', [...$this->customer(), 'manual_merch_quote_id' => $quote->json('quote_id')])->assertOk();
+        Http::assertSent(fn ($r) => $r->url() === 'https://paypal.test/v2/checkout/orders'
+            && $r['purchase_units'][0]['items'][0]['unit_amount']['value'] === '40.15'
+            && $r['purchase_units'][0]['amount']['value'] === '80.30');
     }
 
     private function address(): array

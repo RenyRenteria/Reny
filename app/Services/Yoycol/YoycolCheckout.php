@@ -6,6 +6,8 @@ use App\Models\Order;
 use App\Models\YoycolFulfillment;
 use App\Models\YoycolProduct;
 use App\Models\YoycolQuote;
+use App\Services\Commerce\MerchCatalog;
+use App\Services\Commerce\OfficialMerch;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +21,8 @@ class YoycolCheckout
 
     public function quote(Request $request, YoycolProduct $product): array
     {
-        abort_unless($product->purchasable(), 404);
+        $catalog = app(OfficialMerch::class);
+        abort_unless($product->purchasable($catalog), 404);
         $data = $request->validate([
             'variant_id' => ['required', 'string', 'max:80'],
             'quantity' => ['required', 'integer', 'min:1', 'max:10'],
@@ -37,7 +40,7 @@ class YoycolCheckout
             'address.zip' => ['required', 'string', 'max:20'],
         ]);
         $data['quantity'] = (int) $data['quantity'];
-        $variant = collect($product->variants)->firstWhere('id', $data['variant_id']);
+        $variant = collect($product->availableVariants($catalog))->firstWhere('id', $data['variant_id']);
         if (! $variant) {
             throw ValidationException::withMessages(['variant_id' => 'This size is no longer available.']);
         }
@@ -84,14 +87,15 @@ class YoycolCheckout
             throw ValidationException::withMessages(['product_keys' => 'Please check out this merch item separately using PayPal.']);
         }
         $quote = YoycolQuote::whereKey($validated['yoycol_quote_id'] ?? '')->lockForUpdate()->first();
-        $product = YoycolProduct::find($products->first()['source_id']);
-        if (! $quote || ! $product || ! $product->purchasable() || $quote->yoycol_product_id !== $product->id
+        $product = YoycolProduct::whereKey($products->first()['source_id'])->sharedLock()->first();
+        $catalog = filled($product?->official_code) ? new OfficialMerch(MerchCatalog::published(lock: true)) : null;
+        if (! $quote || ! $product || ! $product->purchasable($catalog) || $quote->yoycol_product_id !== $product->id
             || $quote->consumed_at || $quote->expires_at->isPast()
             || ! hash_equals($quote->session_hash, $this->sessionHash($request))) {
             throw ValidationException::withMessages(['shipping' => 'Please calculate shipping again before paying.']);
         }
         $snapshot = $quote->snapshot;
-        $variant = collect($product->variants)->firstWhere('id', $snapshot['variant']['id']);
+        $variant = collect($product->availableVariants($catalog))->firstWhere('id', $snapshot['variant']['id']);
         if (! $variant || $variant['sku'] !== $snapshot['variant']['sku'] || $product->design_code !== $snapshot['design_code']
             || $product->official_code !== ($snapshot['official_code'] ?? null)
             || $product->price_cents !== $snapshot['unit_price_cents']) {
@@ -99,7 +103,7 @@ class YoycolCheckout
         }
         $quote->update(['consumed_at' => now()]);
 
-        return collect([[...$products->first(), 'amount_cents' => $quote->amount_cents, 'yoycol' => $snapshot]]);
+        return collect([[...$product->catalogProduct($catalog), 'amount_cents' => $quote->amount_cents, 'yoycol' => $snapshot]]);
     }
 
     public function attach(Order $order, array $product): void

@@ -4,17 +4,62 @@ namespace App\Services\Commerce;
 
 use App\Models\YoycolProduct;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 class OfficialMerch
 {
-    public function pieces(): Collection
+    public function __construct(private ?array $snapshot = null, private bool $preview = false) {}
+
+    private function snapshot(): array
     {
-        return collect(config('official_merch.products'))
-            ->push(config('official_merch.dragon_wing'))->keyBy('code');
+        return $this->snapshot ??= MerchCatalog::published();
+    }
+
+    private function photos(array $entry): array
+    {
+        if (isset($entry['asset'])) {
+            $url = route($this->preview ? 'admin.merch.photo' : 'merch.photo', $entry['asset'], false);
+
+            return ['photo' => $url, 'large' => $url];
+        }
+
+        $path = '/newlanding-assets/merch/'.$entry['image'];
+
+        return ['photo' => $path.'-768.webp', 'large' => $path.(isset($entry['code']) ? '-1536.webp' : '.webp')];
+    }
+
+    public function cover(): array
+    {
+        $cover = $this->snapshot()['cover'];
+
+        return [...$cover, ...$this->photos($cover)];
+    }
+
+    public function pieces(bool $includeHidden = false): Collection
+    {
+        return collect($this->snapshot()['items'])->keyBy('code')
+            ->filter(fn ($piece) => $includeHidden || $piece['state'] !== 'hidden')
+            ->map(function ($piece) {
+                $type = MerchCatalog::TYPES[$piece['base']];
+                $name = Str::replaceStart('Hoodie ', 'Sudadera ', $piece['name']);
+                $design = Str::replaceStart($type.' ', '', $name);
+                if ($piece['base'] === 'shoe' && $design === 'Dragon Wing Sneaker') {
+                    $design = 'Dragon Wing';
+                }
+
+                return [
+                    ...$piece, ...$this->photos($piece), 'display_name' => $name, 'design' => $design, 'type' => $type,
+                    'price' => number_format($piece['price_cents'] / 100, $piece['price_cents'] % 100 ? 2 : 0, '.', ''),
+                    'yoycol_base_code' => $piece['base'] === 'shoe' ? null : $piece['base'],
+                ];
+            });
     }
 
     public function checkoutLinks(): Collection
     {
+        if ($this->preview) {
+            return collect();
+        }
         if (config('manual_merch.enabled')) {
             $checkout = app(ManualMerchCheckout::class);
 
@@ -29,7 +74,7 @@ class OfficialMerch
         }
 
         return YoycolProduct::whereNotNull('official_code')->get()
-            ->filter(fn (YoycolProduct $product): bool => $product->purchasable())
+            ->filter(fn (YoycolProduct $product): bool => $product->purchasable($this))
             ->mapWithKeys(fn (YoycolProduct $product): array => [
                 $product->official_code => route('store.checkout', $product->productKey()),
             ]);
@@ -38,24 +83,22 @@ class OfficialMerch
     public function manualProduct(string $code): ?array
     {
         $piece = $this->pieces()->get($code);
-        if (! $piece || ! app(ManualMerchCheckout::class)->available($piece)) {
+        if ($this->preview || ! $piece || ! app(ManualMerchCheckout::class)->available($piece)) {
             return null;
         }
 
         return [
             'key' => 'merch-'.$code,
             'title' => $piece['name'],
-            'amount_cents' => $piece['price'] * 100,
+            'amount_cents' => $piece['price_cents'],
             'currency' => 'USD',
             'kind' => 'physical',
             'unlock_type' => null,
             'source_type' => 'manual_merch',
             'source_id' => $code,
             'yoycol_base_code' => $piece['yoycol_base_code'] ?? null,
-            'image_url' => asset('newlanding-assets/merch/'.($code === 'DRAGON-WING' ? '' : 'official/').$piece['image'].'-768.webp'),
-            'sizes' => $code === 'DRAGON-WING'
-                ? array_map(fn (int $size): string => 'US'.$size, range(3, 13))
-                : config('official_merch.yoycol_bases.'.$piece['yoycol_base_code'].'.sizes'),
+            'image_url' => url($piece['photo']), 'large_url' => url($piece['large']), 'image_alt' => $piece['alt'],
+            'display_price' => $piece['price'], 'sizes' => $piece['sizes'],
         ];
     }
 

@@ -8,6 +8,7 @@ use App\Enums\VisibilityAudience;
 use App\Models\EditorialContent;
 use App\Models\YoycolProduct;
 use App\Services\Commerce\ManualMerchCheckout;
+use App\Services\Commerce\OfficialMerch;
 use App\Services\Commerce\ProductCatalog;
 use App\Services\CommunityInteractionService;
 use App\Services\PublicCmsContentService;
@@ -76,6 +77,14 @@ class PublicContentController extends Controller
         ]);
     }
 
+    public function dragonWing(OfficialMerch $merch): View
+    {
+        $shoe = $merch->pieces()->get('DRAGON-WING');
+        abort_unless($shoe, 404);
+
+        return view('merch.dragon-wing', compact('merch', 'shoe'));
+    }
+
     public function merch(Request $request, PublicCmsContentService $cms): View
     {
         return view('store', [
@@ -116,7 +125,7 @@ class PublicContentController extends Controller
         }
 
         if ($catalogProduct['source_type'] === 'yoycol_product') {
-            return view('yoycol.checkout', ['product' => YoycolProduct::findOrFail($catalogProduct['source_id'])]);
+            return view('yoycol.checkout', ['product' => YoycolProduct::findOrFail($catalogProduct['source_id']), 'listing' => $catalogProduct]);
         }
 
         $publicCms = $cms->store($request->user());

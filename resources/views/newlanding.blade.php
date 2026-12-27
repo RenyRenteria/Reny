@@ -1,3 +1,7 @@
+@php
+    $merch = $merch ?? app(\App\Services\Commerce\OfficialMerch::class);
+    $cover = $merch->cover();
+@endphp
 <!doctype html>
 <html lang="es">
 <head>
@@ -13,8 +17,8 @@
   @endif
   @include('partials.public-seo', ['seo' => [
     'canonical_url' => route('home'),
-    'meta_description' => 'Descubre Son of the Dragon, la colección oficial de Reny Renteria. Explora las camisetas, sudaderas, gorras y zapatillas.',
-    'og_image' => asset('newlanding-assets/merch/son-of-the-dragon.webp'),
+    'meta_description' => 'Descubre '.$cover['title'].', la colección oficial de Reny Renteria. Explora las camisetas, sudaderas, gorras y zapatillas.',
+    'og_image' => url($cover['large']),
   ], 'fallbackTitle' => 'Reny Renteria'])
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/newlanding-assets/styles.css?v=20261218-dragon">
@@ -34,6 +38,6 @@
     @include('partials.newlanding-album')
   </main>
   @include('partials.newlanding-footer')
-  <script src="/newlanding-assets/script.js?v=20261218-dragon" defer></script>
+  <script src="/newlanding-assets/script.js?v=20261227-merch" defer></script>
 </body>
 </html>

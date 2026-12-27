@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\DashboardExportController;
 use App\Http\Controllers\Admin\EditorialActionController;
 use App\Http\Controllers\Admin\EditorialContentController;
 use App\Http\Controllers\Admin\MediaLibraryController;
+use App\Http\Controllers\Admin\MerchController;
 use App\Http\Controllers\Admin\PhotoLibraryController;
 use App\Http\Controllers\Admin\SiteEditorController;
 use App\Http\Controllers\Admin\YoycolController;
@@ -98,7 +99,8 @@ Route::post('/community/clubs/{club}/messages', [CommunityInteractionController:
     ->middleware('throttle:community-chat')
     ->name('community.clubs.messages.store');
 Route::get('/shows', [PublicContentController::class, 'shows'])->name('shows');
-Route::view('/merch/dragon-wing', 'merch.dragon-wing')->name('merch.dragon-wing');
+Route::get('/merch/images/{uuid}', [MerchController::class, 'photo'])->whereUuid('uuid')->name('merch.photo');
+Route::get('/merch/dragon-wing', [PublicContentController::class, 'dragonWing'])->name('merch.dragon-wing');
 Route::get('/merch', [PublicContentController::class, 'merch'])->name('merch');
 Route::view('/bio', 'bio')->name('bio');
 Route::view('/contacto', 'contacto')->name('contacto');
@@ -133,6 +135,17 @@ Route::prefix(config('admin.path', 'admin'))->name('admin.')->group(function () 
         Route::post('/refunds/{review}/assign', AssignPaypalRefundController::class)
             ->middleware(['admin.cms', 'admin.publish'])->name('refunds.assign');
         Route::get('/reports/export', DashboardExportController::class)->name('reports.export');
+        Route::prefix('merch')->name('merch.')->middleware(['admin.cms', 'admin.publish'])->group(function () {
+            Route::get('/', [MerchController::class, 'index'])->name('index');
+            Route::get('/preview', [MerchController::class, 'preview'])->name('preview');
+            Route::get('/images/{uuid}', [MerchController::class, 'photo'])->whereUuid('uuid')->name('photo');
+            Route::post('/products/{original?}', [MerchController::class, 'product'])->name('product');
+            Route::post('/cover', [MerchController::class, 'cover'])->name('cover');
+            Route::post('/reorder', [MerchController::class, 'reorder'])->name('reorder');
+            Route::post('/publish', [MerchController::class, 'publish'])->name('publish');
+            Route::post('/restore', [MerchController::class, 'restore'])->name('restore');
+            Route::post('/orders/{order}', [ManualMerchController::class, 'advance'])->whereNumber('order')->name('advance');
+        });
         Route::get('/merch/orders', [ManualMerchController::class, 'orders'])
             ->middleware(['admin.cms', 'admin.publish'])->name('manual-merch.orders');
         Route::post('/logout', [AdminLoginController::class, 'destroy'])->name('logout');

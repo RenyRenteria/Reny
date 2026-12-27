@@ -2,11 +2,14 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class NewLandingTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_official_collection_shows_all_selected_designs_at_approved_prices(): void
     {
         Http::preventStrayRequests();

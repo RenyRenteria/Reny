@@ -59,6 +59,10 @@
     ];
 
     $isActiveHeaderTab = function (array $tab) use ($contentSection, $currentAdminSection, $currentPage, $isContentRoute, $isPhotosRoute, $isSiteEditorRoute): bool {
+        if ($currentAdminSection === 'store' && ($tab['page'] ?? null) === 'store') {
+            return true;
+        }
+
         if ($isPhotosRoute && ($tab['nav'] ?? null) === 'photos') {
             return true;
         }
