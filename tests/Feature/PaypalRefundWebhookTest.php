@@ -129,7 +129,7 @@ class PaypalRefundWebhookTest extends TestCase
         $this->assertSame('refunded', $order->fresh()->status);
     }
 
-    public function test_refund_ledger_is_idempotent_and_caps_multiple_partial_refunds(): void
+    public function test_refund_ledger_is_idempotent_and_rejects_excess_refunds(): void
     {
         $user = $this->royalUser();
         $order = $this->paypalOrder($user, 'PAYPAL-PARTIAL-1-merch', 'CAPTURE-PARTIAL');
@@ -154,12 +154,11 @@ class PaypalRefundWebhookTest extends TestCase
         $this->postRefund($payload('REFUND-PARTIAL-2', '12.00'))
             ->assertOk()
             ->assertJsonPath('refunded_orders', 1);
-        $this->postRefund($payload('REFUND-PARTIAL-3', '50.00'))
+        $this->postRefund($payload('EXCESS', '50.00'))->assertUnprocessable();
+        $this->postRefund($payload('REFUND-PARTIAL-3', '24.00'))
             ->assertOk()
             ->assertJsonPath('refunded_orders', 1);
-        $this->postRefund($payload('REFUND-PARTIAL-4', '10.00'))
-            ->assertOk()
-            ->assertJsonPath('refunded_orders', 0);
+        $this->postRefund($payload('REFUND-PARTIAL-4', '10.00'))->assertUnprocessable();
 
         $this->assertDatabaseCount('order_refunds', 3);
         $this->assertSame(4800, (int) $order->refunds()->sum('amount_cents'));
@@ -213,6 +212,11 @@ class PaypalRefundWebhookTest extends TestCase
      */
     private function postRefund(array $resource): TestResponse
     {
+        $resource['resource'] += [
+            'id' => 'REFUND-TEST',
+            'amount' => ['currency_code' => 'USD', 'value' => '48.00'],
+        ];
+
         return $this->postJson('/paypal/refund', [
             'event_type' => 'PAYMENT.CAPTURE.REFUNDED',
             ...$resource,

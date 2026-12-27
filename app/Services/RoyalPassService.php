@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\AccessEvent;
 use App\Models\Order;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -54,7 +55,9 @@ class RoyalPassService
 
     public function grantMonth(User $user, Order $order): User
     {
-        $startsAt = $user->royal_ends_at?->isFuture() ? $user->royal_ends_at : now();
+        $locked = User::lockForUpdate()->findOrFail($user->id);
+        $user->setRawAttributes($locked->getAttributes(), true);
+        $startsAt = $locked->royal_ends_at?->isFuture() ? $locked->royal_ends_at : now();
         $endsAt = $startsAt->copy()->addMonth();
 
         $user->forceFill([
@@ -71,34 +74,42 @@ class RoyalPassService
             'royal_ends_at' => $endsAt->toIso8601String(),
         ]);
 
-        PublicCmsContentService::forgetCachedUserPayloads($user);
+        DB::afterCommit(fn () => PublicCmsContentService::forgetCachedUserPayloads($user));
 
         return $user;
     }
 
-    public function revokeGrant(Order $order, ?int $refundAmountCents = null): void
+    public function revokeGrant(Order $order): void
     {
-        $order->forceFill([
-            'status' => 'refunded',
-            'refunded_at' => $order->refunded_at ?? now(),
-            'refund_amount_cents' => $refundAmountCents ?? $order->amount_cents,
-        ])->save();
-
-        if (! $order->grants_royal_month || ! $order->user) {
+        $order->forceFill(['status' => 'refunded', 'royal_granted_until' => null])->save();
+        if (! $order->grants_royal_month || ! $order->user_id) {
             return;
         }
 
-        $order->user->forceFill([
-            'royal_status' => 'refunded',
-            'royal_ends_at' => now(),
-        ])->save();
+        $user = User::lockForUpdate()->findOrFail($order->user_id);
+        $order->setRelation('user', $user);
+        $wasActive = $user->hasRoyalAccess();
+        $endsAt = null;
+        // Replay original payment times, including ticket grants, without issuing new events.
+        $paid = $user->orders()->where('grants_royal_month', true)->where('status', 'completed')
+            ->orderByRaw('COALESCE(completed_at, created_at)')->orderBy('id')->lockForUpdate()->get();
+        foreach ($paid as $grant) {
+            $paidAt = $grant->completed_at ?? $grant->created_at;
+            $startsAt = $endsAt?->gt($paidAt) ? $endsAt : $paidAt;
+            $endsAt = $startsAt->copy()->addMonth();
+            $grant->update(['royal_granted_until' => $endsAt]);
+        }
 
-        $this->log($order->user, 'membership_expired', 'order', $order->provider_order_id, [
-            'reason' => 'refund',
-            'product_key' => $order->product_key,
+        $user->update([
+            'royal_status' => $endsAt ? ($endsAt->isFuture() ? 'royal_active' : 'royal_expired') : 'refunded',
+            'royal_ends_at' => $endsAt ?? now(),
         ]);
-
-        PublicCmsContentService::forgetCachedUserPayloads($order->user);
+        if ($wasActive && ! $user->hasRoyalAccess()) {
+            $this->log($user, 'membership_expired', 'order', $order->provider_order_id, [
+                'reason' => 'refund',
+                'product_key' => $order->product_key,
+            ]);
+        }
     }
 
     /**

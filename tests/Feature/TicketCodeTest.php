@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AccessEvent;
 use App\Models\FanEvent;
 use App\Models\User;
 use App\Services\TicketCodeService;
@@ -48,6 +49,28 @@ class TicketCodeTest extends TestCase
 
         $this->assertSame('checked_in', $issued['ticket']->fresh()->status);
         $this->assertNotNull($issued['ticket']->fresh()->checked_in_at);
+    }
+
+    public function test_retries_and_a_second_operator_get_a_conflict_with_the_original_time(): void
+    {
+        $issued = app(TicketCodeService::class)->issue(User::factory()->create(), $this->event());
+        $staff = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $other = User::factory()->create(['role' => User::ROLE_MODERATOR]);
+        $scan = fn (User $user) => $this->actingAs($user)
+            ->postJson(route('tickets.check-in'), ['code' => $issued['code']]);
+
+        $time = $scan($staff)->assertOk()->assertJsonPath('status', 'checked_in')->json('checked_in_at');
+        $this->travel(3)->minutes();
+        foreach ([$staff, $other] as $operator) {
+            $scan($operator)->assertConflict()
+                ->assertJsonPath('status', 'already_checked_in')
+                ->assertJsonPath('ticket_id', $issued['ticket']->id)
+                ->assertJsonPath('checked_in_at', $time);
+        }
+
+        $event = AccessEvent::where('event_name', 'ticket_checked_in')->sole();
+        $this->assertSame($time, $event->occurred_at->toIso8601String());
+        $this->assertSame($time, $issued['ticket']->fresh()->checked_in_at->toIso8601String());
     }
 
     public function test_signed_ticket_code_can_be_regenerated_after_reload(): void

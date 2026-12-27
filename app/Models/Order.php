@@ -38,6 +38,11 @@ class Order extends Model
         ];
     }
 
+    public function ticket(): HasOne
+    {
+        return $this->hasOne(Ticket::class);
+    }
+
     public function yoycolFulfillment(): HasOne
     {
         return $this->hasOne(YoycolFulfillment::class);

@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\UserUnlock;
 use App\Services\Commerce\ProductCatalog;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 
 class UserHubPurchaseSync
 {
@@ -73,7 +74,7 @@ class UserHubPurchaseSync
             $this->tickets->issue($user, $event, $user->name, order: $order);
         }
 
-        PublicCmsContentService::forgetCachedUserPayloads($user);
+        DB::afterCommit(fn () => PublicCmsContentService::forgetCachedUserPayloads($user));
     }
 
     public function recordRefund(Order $order): void
@@ -94,13 +95,15 @@ class UserHubPurchaseSync
                 'updated_at' => now(),
             ]);
 
-        if ($order->user) {
-            $order->user->billingProfile()->update([
-                'status' => 'refunded',
-                'last_synced_at' => now(),
-            ]);
-
-            PublicCmsContentService::forgetCachedUserPayloads($order->user);
+        if ($user = $order->user) {
+            if ($order->grants_royal_month) {
+                $user->billingProfile()->whereNull('provider_subscription_id')->update([
+                    'status' => $user->hasRoyalAccess() ? 'active' : ($user->royal_status === 'refunded' ? 'refunded' : 'inactive'),
+                    'current_period_ends_at' => $user->royal_ends_at,
+                    'last_synced_at' => now(),
+                ]);
+            }
+            DB::afterCommit(fn () => PublicCmsContentService::forgetCachedUserPayloads($user));
         }
     }
 

@@ -1442,6 +1442,8 @@ class RoyalPassCheckoutTest extends TestCase
         $this->postJson('/paypal/refund', [
             'event_type' => 'PAYMENT.CAPTURE.REFUNDED',
             'resource' => [
+                'id' => 'REFUND-PAYPAL-REFUND-200',
+                'amount' => ['currency_code' => 'USD', 'value' => '48.00'],
                 'supplementary_data' => [
                     'related_ids' => [
                         'order_id' => 'PAYPAL-REFUND-200',
@@ -1490,6 +1492,8 @@ class RoyalPassCheckoutTest extends TestCase
         $this->postJson('/paypal/refund', [
             'event_type' => 'PAYMENT.CAPTURE.REFUNDED',
             'resource' => [
+                'id' => 'REFUND-PAYPAL-REFUND-UNLOCK',
+                'amount' => ['currency_code' => 'USD', 'value' => '24.00'],
                 'supplementary_data' => [
                     'related_ids' => [
                         'order_id' => 'PAYPAL-REFUND-UNLOCK',
