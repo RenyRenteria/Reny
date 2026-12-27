@@ -59,7 +59,7 @@ class OfficialMerch
         ];
     }
 
-    public function shippingNote(?array $piece = null): string
+    public function shippingNote(?array $piece = null): ?string
     {
         $checkout = app(ManualMerchCheckout::class);
         if (! $checkout->available()) {
@@ -68,7 +68,7 @@ class OfficialMerch
 
         return match ($checkout->shipping($piece)['code']) {
             'yoycol_standard' => $piece === null
-                ? 'El envío estándar de Yoycol se suma antes de pagar, excepto en Dragon Wing. El envío de las zapatillas se cotiza y cobra aparte antes del despacho.'
+                ? null
                 : 'El envío estándar de Yoycol se suma antes de pagar según la pieza, el destino y la cantidad.',
             'separate' => 'Pagas el producto ahora. El envío se cotiza y cobra por separado antes del despacho; no está incluido.',
             'included' => 'Envío incluido en el precio del producto.',
