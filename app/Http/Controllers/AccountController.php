@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\FanEvent;
 use App\Models\Order;
 use App\Models\Rsvp;
 use App\Models\Ticket;
@@ -11,10 +12,12 @@ use App\Services\PayPalService;
 use App\Services\PointLedgerService;
 use App\Services\PublicCmsContentService;
 use App\Services\StorefrontSettingsService;
+use App\Services\TicketCodeService;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
@@ -62,7 +65,7 @@ class AccountController extends Controller
         );
         $registeredEvents = $this->accountData(
             'registered_events',
-            fn (): Collection => $this->registeredEventCards($user, $storefrontPayload, $products),
+            fn (): Collection => $this->registeredEventCards($user, $storefrontPayload),
             collect(),
         );
         $billingSummary = $billingProfileAvailable
@@ -210,7 +213,7 @@ class AccountController extends Controller
     /**
      * @return Collection<int, array<string, mixed>>
      */
-    private function registeredEventCards(User $user, array $storefront, ProductCatalog $products): Collection
+    private function registeredEventCards(User $user, array $storefront): Collection
     {
         $ticketCards = collect();
 
@@ -221,13 +224,10 @@ class AccountController extends Controller
                 $relations[] = 'order';
             }
 
-            $ticketCards = $user->tickets()
-                ->with($relations)
-                ->whereIn('status', ['reserved', 'confirmed', 'checked_in'])
-                ->get()
-                ->filter(fn (Ticket $ticket): bool => $ticket->event?->starts_at?->isFuture() === true)
-                ->sortBy(fn (Ticket $ticket): int => $ticket->event?->starts_at?->getTimestamp() ?? 0)
-                ->map(fn (Ticket $ticket): array => $this->ticketEventCard($ticket, $user, $storefront, $products));
+            $ticketCards = $this->accountTickets($user, $relations)
+                ->groupBy('event_id')
+                ->map(fn (Collection $tickets): array => $this->ticketEventCard($tickets, $user, $storefront))
+                ->values();
         }
 
         $ticketFingerprints = $ticketCards
@@ -247,8 +247,7 @@ class AccountController extends Controller
             : collect();
 
         return $ticketCards
-            ->merge($rsvpCards)
-            ->unique(fn (array $card): string => (string) ($card['event_key'] ?: $card['fingerprint']))
+            ->concat($rsvpCards->unique('event_key'))
             ->values();
     }
 
@@ -371,8 +370,39 @@ class AccountController extends Controller
         ];
     }
 
-    private function ticketEventCard(Ticket $ticket, User $user, array $storefront, ProductCatalog $products): array
+    public function tickets(Request $request, FanEvent $event, TicketCodeService $codes): Response
     {
+        $tickets = $this->accountTickets($request->user(), ['event'], $event);
+        abort_if($tickets->isEmpty(), 404);
+
+        return response()->view('account.tickets', compact('event', 'tickets', 'codes'))
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    private function accountTickets(User $user, array $relations, ?FanEvent $event = null): Collection
+    {
+        return $user->tickets()
+            ->with($relations)
+            ->when($event, fn ($query) => $query->where('event_id', $event->id))
+            ->whereIn('status', ['reserved', 'confirmed', 'checked_in'])
+            ->orderBy('id')
+            ->get()
+            ->filter(function (Ticket $ticket): bool {
+                $event = $ticket->event;
+                if (! $event?->starts_at || $event->status === 'cancelled') {
+                    return false;
+                }
+
+                $end = $event->ends_at ?? $event->starts_at->copy()->timezone($event->timezone ?: 'America/Panama')->endOfDay();
+
+                return $end->isFuture();
+            })
+            ->sortBy(fn (Ticket $ticket): int => $ticket->event->starts_at->timestamp);
+    }
+
+    private function ticketEventCard(Collection $tickets, User $user, array $storefront): array
+    {
+        $ticket = $tickets->firstWhere('order_id', '!=', null) ?? $tickets->first();
         $event = $ticket->event;
         $eventKey = (string) (data_get($event?->metadata, 'store_event_key') ?: $ticket->order?->product_key ?: '');
         $slot = $eventKey ? $this->storefrontEventSlot($storefront, $eventKey) : null;
@@ -382,8 +412,9 @@ class AccountController extends Controller
             'badge' => $ticket->order_id ? 'Purchased' : 'Registered',
             'badge_class' => $ticket->order_id ? 'account-event-badge-purchased' : 'account-event-badge-registered',
             'cta_disabled' => false,
-            'cta_label' => 'View Details',
-            'cta_url' => $this->registeredEventUrl($eventKey, $products, $user, $slot),
+            'cta_label' => $ticket->order_id ? 'Mis entradas' : 'View Details',
+            'ticket_count' => $tickets->count(),
+            'cta_url' => route('account.tickets', $event),
             'event_key' => $eventKey,
             'fingerprint' => $this->eventFingerprint((string) ($event?->title ?? $eventKey), $startsAt),
             'image_alt' => (string) ($slot['image_alt'] ?? $event?->title ?? 'Event poster'),
@@ -520,29 +551,6 @@ class AccountController extends Controller
         }
 
         if ($actionType === 'buy' && $products->find($eventKey, $user) !== null) {
-            return route('store.checkout', ['product' => $eventKey]);
-        }
-
-        return route('store');
-    }
-
-    private function registeredEventUrl(string $eventKey, ProductCatalog $products, User $user, ?array $slot = null): string
-    {
-        if ($slot) {
-            $actionType = (string) ($slot['action_type'] ?? 'buy');
-
-            if (
-                $actionType === 'buy'
-                && ! $this->isFreeEventPrice((string) ($slot['price_label'] ?? ''))
-                && $products->find($eventKey, $user) !== null
-            ) {
-                return route('store.checkout', ['product' => $eventKey]);
-            }
-
-            return route('store');
-        }
-
-        if ($eventKey !== '' && $products->find($eventKey, $user) !== null) {
             return route('store.checkout', ['product' => $eventKey]);
         }
 
